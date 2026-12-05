@@ -58,12 +58,14 @@ function desenhar() {
   const tft = aplicar(estado.tft);
   const lstm = aplicar(estado.lstm);
   const ancora = estado.ancora;
+  const sarima = estado.sarima ? aplicar(estado.sarima) : null;
+  const prophet = estado.prophet ? aplicar(estado.prophet) : null;
   const largura = 1000;
   const altura = 480;
   const margem = { topo: 16, direita: 16, baixo: 36, esquerda: 72 };
   const internoL = largura - margem.esquerda - margem.direita;
   const internoA = altura - margem.topo - margem.baixo;
-  const todos = observado.concat(tft, lstm, ancora);
+  const todos = observado.concat(tft, lstm, ancora, sarima || [], prophet || []);
   const minimo = Math.min(...todos);
   const maximo = Math.max(...todos);
   const folga = (maximo - minimo) * 0.08 || 1;
@@ -75,7 +77,12 @@ function desenhar() {
   const faixa = `M ${xDe(inicioPrevisao) - internoL / anos.length / 2} ${margem.topo} H ${largura - margem.direita} V ${margem.topo + internoA} H ${xDe(inicioPrevisao) - internoL / anos.length / 2} Z`;
   const linha = (valores, deslocamento, cor, extra) => {
     const d = valores.map((valor, i) => `${i === 0 ? "M" : "L"} ${xDe(i + deslocamento).toFixed(1)} ${yDe(valor).toFixed(1)}`).join(" ");
-    return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2.2" ${extra}></path>`;
+    return `<path d="${d}" fill="none" stroke="${cor}" ${extra}></path>`;
+  };
+  const traco = (nome, extra) => {
+    const forte = !estado.melhor || estado.melhor === nome;
+    const peso = forte ? 'stroke-width="2.6"' : 'stroke-width="1.6" stroke-opacity="0.28"';
+    return `${peso} ${extra}`;
   };
   let grade = "";
   for (let i = 0; i <= 4; i += 1) {
@@ -91,17 +98,29 @@ function desenhar() {
     datas += `<text x="${xDe(i).toFixed(1)}" y="${margem.topo + internoA + 18}" text-anchor="middle" fill="#57534e" font-size="12">${ano}</text>`;
   });
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
-  svg.innerHTML = `<rect width="${largura}" height="${altura}" fill="#fffcf7"></rect>${grade}<path d="${faixa}" fill="#f8efe3"></path>${linha(observado, 0, "#1f4e79", "")}${linha(ancora, inicioPrevisao, "#6b7280", 'stroke-dasharray="5 4"')}${linha(tft, inicioPrevisao, "#c45911", "")}${linha(lstm, inicioPrevisao, "#3f6b24", "")}${datas}`;
+  const camadas = [
+    ["ano_anterior", ancora, "#6b7280", 'stroke-dasharray="5 4"'],
+    ["prophet", prophet, "#8a5a44", ""],
+    ["sarima", sarima, "#5b3a8c", ""],
+    ["lstm", lstm, "#3f6b24", ""],
+    ["tft", tft, "#c45911", ""],
+  ].filter((item) => item[1]).sort((a, b) => Number(a[0] === estado.melhor) - Number(b[0] === estado.melhor));
+  svg.innerHTML = `<rect width="${largura}" height="${altura}" fill="#fffcf7"></rect>${grade}<path d="${faixa}" fill="#f8efe3"></path>${linha(observado, 0, "#1f4e79", 'stroke-width="2.4"')}${camadas.map(([nome, valores, cor, extra]) => linha(valores, inicioPrevisao, cor, traco(nome, extra))).join("")}${datas}`;
   const sinal = escala === 1 ? "0%" : `${escala > 1 ? "+" : ""}${Math.round((escala - 1) * 100)}%`;
   cenarioValor.textContent = sinal;
   titulo.textContent = `${estado.nome}. De ${anos[0]} a ${anos[anos.length - 1]}. O azul vai até 2024 e a faixa à direita é a previsão de 2025 a 2034, com simulação de ${sinal}.`;
   resumo.textContent = `${TEXTO[quebraAtual]} Previsão de 2025 a 2034.`;
-  legenda.innerHTML = [
-    ["", "observado"],
-    ["tft", escala === 1 ? "TFT" : `TFT ${sinal}`],
-    ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`],
-    ["anterior", "último ano, repetido"],
-  ].map(([classe, texto]) => `<span><i class="amostra ${classe}"></i>${texto}</span>`).join("");
+  const itensLegenda = [
+    ["", "observado", ""],
+    ["tft", escala === 1 ? "TFT" : `TFT ${sinal}`, "tft"],
+    ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`, "lstm"],
+    ["anterior", "último ano, repetido", "ano_anterior"],
+  ];
+  if (sarima) itensLegenda.push(["sarima", "ARIMA", "sarima"], ["prophet", "Prophet", "prophet"]);
+  legenda.innerHTML = itensLegenda.map(([classe, texto, nome]) => {
+    const apagada = estado.melhor && nome && estado.melhor !== nome ? "apagada" : "";
+    return `<span class="${apagada}"><i class="amostra ${classe}"></i>${texto}</span>`;
+  }).join("");
   escreverTabela(estado);
 }
 
@@ -123,9 +142,17 @@ function escreverTabela(estado) {
     });
     corpo.appendChild(tr);
   });
+  const seriesPrevistas = {
+    tft: estado.tft,
+    lstm: estado.lstm,
+    sarima: estado.sarima,
+    prophet: estado.prophet,
+    ano_anterior: estado.ancora,
+  };
+  const prevista = seriesPrevistas[estado.melhor] || estado.tft;
   dados.horizonte.forEach((ano, i) => {
-    const valor = estado.tft[i];
-    const anterior = i === 0 ? ultimo : estado.tft[i - 1];
+    const valor = prevista[i];
+    const anterior = i === 0 ? ultimo : prevista[i - 1];
     const tr = document.createElement("tr");
     tr.className = "previsto";
     [String(ano), inteiro(valor), delta(valor - anterior), delta(valor - base)].forEach((texto) => {
@@ -135,10 +162,18 @@ function escreverTabela(estado) {
     });
     corpo.appendChild(tr);
   });
-  const fimTft = estado.tft[estado.tft.length - 1];
-  const fimLstm = estado.lstm[estado.lstm.length - 1];
-  const mediaTft = media(estado.tft);
-  leitura.textContent = `${estado.nome}. Em 2024, ${inteiro(ultimo)} nascidos vivos com baixo peso. A média de 2000 a 2024 é ${inteiro(base)}. Na previsão, o TFT termina 2034 em ${inteiro(fimTft)} (${delta(fimTft - ultimo)} contra 2024) e a média de 2025 a 2034 fica em ${inteiro(mediaTft)}. O LSTM termina 2034 em ${inteiro(fimLstm)}. As linhas em destaque são o TFT.`;
+  const rotulos = { tft: "O TFT", lstm: "O LSTM", sarima: "O ARIMA", prophet: "O Prophet", ano_anterior: "A repetição do último ano" };
+  const nomesErro = { tft: "TFT", lstm: "LSTM", sarima: "ARIMA", prophet: "Prophet", ano_anterior: "último ano" };
+  const avaliacao = dados.avaliacao ? dados.avaliacao[quebraAtual] : null;
+  const fim = prevista[prevista.length - 1];
+  const mediaPrevista = media(prevista);
+  const outros = estado.erro
+    ? Object.entries(estado.erro).filter(([nome]) => nome !== estado.melhor).map(([nome, valor]) => `${nomesErro[nome]} ${inteiro(valor)}`).join(", ")
+    : "";
+  const erro = estado.erro && avaliacao
+    ? ` De ${avaliacao.de} a ${avaliacao.ate}, fora do treino, o menor erro médio foi ${inteiro(estado.erro[estado.melhor])} nascidos vivos por ano. Os outros: ${outros}. ${avaliacao.ordem}.`
+    : "";
+  leitura.textContent = `${estado.nome}. Em 2024, ${inteiro(ultimo)} nascidos vivos com baixo peso. A média de 2000 a 2024 é ${inteiro(base)}. ${rotulos[estado.melhor || "tft"]} tem a linha forte e termina 2034 em ${inteiro(fim)} (${delta(fim - ultimo)} contra 2024). A média de 2025 a 2034 fica em ${inteiro(mediaPrevista)}.${erro}`;
 }
 
 fetch("dados/baixo_peso.json")

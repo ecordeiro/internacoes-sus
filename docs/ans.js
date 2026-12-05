@@ -180,12 +180,14 @@ function desenhar() {
   const tft = aplicar(valores.tft);
   const lstm = aplicar(valores.lstm);
   const anterior = valores.ano_anterior;
+  const sarima = valores.sarima ? aplicar(valores.sarima) : null;
+  const prophet = valores.prophet ? aplicar(valores.prophet) : null;
   const largura = 1000;
   const altura = 480;
   const margem = { topo: 16, direita: 16, baixo: 52, esquerda: dinheiro(quebraAtual) ? 96 : 72 };
   const internoL = largura - margem.esquerda - margem.direita;
   const internoA = altura - margem.topo - margem.baixo;
-  const pontos = observado.concat(tft || [], lstm || [], anterior || []).filter((valor) => valor != null && !Number.isNaN(valor));
+  const pontos = observado.concat(tft || [], lstm || [], anterior || [], sarima || [], prophet || []).filter((valor) => valor != null && !Number.isNaN(valor));
   const minimo = Math.min(...pontos);
   const maximo = Math.max(...pontos);
   const folga = (maximo - minimo) * 0.08 || 1;
@@ -221,7 +223,7 @@ function desenhar() {
       d += `${mover ? "M" : "L"} ${xDe(i + deslocamento).toFixed(1)} ${yDe(valor).toFixed(1)} `;
       mover = false;
     });
-    return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2.2" ${extra}></path>`;
+    return `<path d="${d}" fill="none" stroke="${cor}" ${extra}></path>`;
   };
   let faixa = "";
   let previsoes = "";
@@ -229,12 +231,21 @@ function desenhar() {
     const x = xDe(inicioPrevisao) - internoL / meses.length / 2;
     faixa = `<path d="M ${x} ${margem.topo} H ${largura - margem.direita} V ${margem.topo + internoA} H ${x} Z" fill="#f8efe3"></path>`;
     faixa += `<line x1="${x}" x2="${x}" y1="${margem.topo}" y2="${margem.topo + internoA}" stroke="#d6d3d1"></line>`;
-    previsoes = linha(anterior, inicioPrevisao, "#6b7280", 'stroke-dasharray="5 4"')
-      + linha(tft, inicioPrevisao, "#c45911", "")
-      + linha(lstm, inicioPrevisao, "#3f6b24", "");
+    const traco = (nome, extra) => {
+      const forte = !valores.melhor || valores.melhor === nome;
+      const peso = forte ? 'stroke-width="2.6"' : 'stroke-width="1.6" stroke-opacity="0.28"';
+      return `${peso} ${extra}`;
+    };
+    previsoes = [
+      ["ano_anterior", anterior, "#6b7280", 'stroke-dasharray="5 4"'],
+      ["prophet", prophet, "#8a5a44", ""],
+      ["sarima", sarima, "#5b3a8c", ""],
+      ["lstm", lstm, "#3f6b24", ""],
+      ["tft", tft, "#c45911", ""],
+    ].filter((item) => item[1]).sort((a, b) => Number(a[0] === valores.melhor) - Number(b[0] === valores.melhor)).map(([nome, serie, cor, extra]) => linha(serie, inicioPrevisao, cor, traco(nome, extra))).join("");
   }
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
-  svg.innerHTML = `<rect width="${largura}" height="${altura}" fill="#fffcf7"></rect>${grade}${faixa}${linha(observado, 0, "#1f4e79", "")}${previsoes}${datas}`;
+  svg.innerHTML = `<rect width="${largura}" height="${altura}" fill="#fffcf7"></rect>${grade}${faixa}${linha(observado, 0, "#1f4e79", 'stroke-width="2.4"')}${previsoes}${datas}`;
 
   const escala = fator();
   const sinal = escala === 1 ? "0%" : `${escala > 1 ? "+" : ""}${Math.round((escala - 1) * 100)}%`;
@@ -248,20 +259,31 @@ function desenhar() {
     ? `${atual.nome}. ${janela} O azul vai até dezembro de 2025 e a faixa à direita é a previsão de 2026${simulacao}.`
     : `${atual.nome}. ${janela}${antesDaSerie}`;
   resumo.textContent = `${TEXTO[quebraAtual]} ${previsto ? "Previsão de janeiro a dezembro de 2026." : "Sem previsão: o histórico de valor pago tem três anos."}`;
-  const itens = [["", "observado"]];
+  const itens = [["", "observado", ""]];
   if (previsto) {
-    itens.push(["tft", escala === 1 ? "TFT" : `TFT ${sinal}`], ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`], ["anterior", "mesmo mês de 2025"]);
+    itens.push(
+      ["tft", escala === 1 ? "TFT" : `TFT ${sinal}`, "tft"],
+      ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`, "lstm"],
+      ["anterior", "mesmo mês de 2025", "ano_anterior"],
+    );
+    if (sarima) itens.push(["sarima", "SARIMA", "sarima"], ["prophet", "Prophet", "prophet"]);
   }
-  legenda.innerHTML = itens.map(([classe, texto]) => `<span><i class="amostra ${classe}"></i>${texto}</span>`).join("");
+  legenda.innerHTML = itens.map(([classe, texto, nome]) => {
+    const apagada = valores.melhor && nome && valores.melhor !== nome ? "apagada" : "";
+    return `<span class="${apagada}"><i class="amostra ${classe}"></i>${texto}</span>`;
+  }).join("");
   caixaCenario.hidden = !previsto;
   caixaMeses.hidden = !previsto;
   if (previsto) {
+    const extras = sarima ? "<th>SARIMA</th><th>Prophet</th>" : "";
+    document.querySelector("#tabela thead tr").innerHTML = `<th>Mês</th><th>Mesmo mês de 2025</th><th>TFT</th><th>LSTM</th>${extras}`;
     corpo.innerHTML = atual.horizonte.map((mes, i) => `
       <tr>
         <td>${nomeMes(mes)}</td>
         <td>${formatarNumero(anterior[i])}</td>
         <td>${formatarNumero(tft[i])}</td>
         <td>${formatarNumero(lstm[i])}</td>
+        ${sarima ? `<td>${formatarNumero(sarima[i])}</td><td>${formatarNumero(prophet[i])}</td>` : ""}
       </tr>
     `).join("");
   }
@@ -460,6 +482,18 @@ function escreverDinheiro(sigla) {
 function escreverAnalise() {
   analiseTexto.replaceChildren();
   const sigla = estadoEl.value;
+  const estadoTotal = ans.estados.find((item) => item.sigla === sigla);
+  if (quebraAtual === "total" && estadoTotal.erro && estadoTotal.melhor && ans.avaliacao) {
+    const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+    const outros = Object.entries(estadoTotal.erro)
+      .filter(([nome]) => nome !== estadoTotal.melhor)
+      .map(([nome, valor]) => `${rotulos[nome]} ${numero.format(valor)}`)
+      .join(", ");
+    analiseTexto.appendChild(paragrafo(
+      "Menor erro",
+      `De ${ans.avaliacao.de} a ${ans.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[estadoTotal.melhor]} errou em média ${numero.format(estadoTotal.erro[estadoTotal.melhor])} internações por mês. Os outros: ${outros}. A linha forte do gráfico é essa. ${ans.avaliacao.ordem}, escolhido na soma do Brasil.`,
+    ));
+  }
   const estado = ans.estados.find((item) => item.sigla === sigla);
   const dinheiroSemPrevisao = (quebraAtual === "valor" || quebraAtual === "ticket") && !ans.valor.series[sigla].valor_tft;
   document.querySelector("#analise h2").textContent = dinheiroSemPrevisao ? "Total do ano" : "Total do ano e a previsão";
@@ -476,7 +510,9 @@ function escreverAnalise() {
     return;
   }
   const linhas = periodos(ans.meses, estado.observado, false);
-  const previsto = soma(estado.tft);
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês de 2024" };
+  const vencedor = quebraAtual === "total" && estado.melhor && estado[estado.melhor] ? estado[estado.melhor] : null;
+  const previsto = soma(vencedor || estado.tft);
   const { media, ultimo } = escreverTabela(linhas, true);
   const delta = previsto - ultimo;
   const tr = document.createElement("tr");
@@ -499,11 +535,12 @@ function escreverAnalise() {
       : "oscilando";
   analiseTexto.append(
     paragrafo("", `${nomeEstado(sigla)}. Cada linha é um ano, de janeiro a dezembro. A média de ${numero.format(Math.round(media))} usa só os anos já observados.`),
-    paragrafo("Previsão", `Em 2026, o TFT soma ${numero.format(Math.round(previsto))} internações. Em relação a 2025, ${fraseMovimento(delta, ultimo)}. Esse nível fica ${contraMedia} dos anos desde 2015. Os anos ${tres} vieram ${direcao}.`),
-    paragrafo("Peso aparente", textoPorque(delta)),
+    paragrafo("Previsão", `Em 2026, ${nomesModelo[vencedor ? estado.melhor : "tft"]} soma ${numero.format(Math.round(previsto))} internações. Em relação a 2025, ${fraseMovimento(delta, ultimo)}. Esse nível fica ${contraMedia} dos anos desde 2015. Os anos ${tres} vieram ${direcao}.`),
+    paragrafo("Peso aparente", vencedor && estado.melhor !== "tft" ? `Isto é a composição do TFT, não da linha forte. ${textoPorque(soma(estado.tft) - ultimo)}` : textoPorque(soma(estado.tft) - ultimo)),
   );
   const lista = document.createElement("ul");
-  textoAcao(delta, ultimo, linhas.slice(-3).map((item) => item.total)).forEach((acao) => {
+  const acoes = textoAcao(delta, ultimo, linhas.slice(-3).map((item) => item.total));
+  (vencedor && estado.melhor !== "tft" ? acoes.slice(0, 1) : acoes).forEach((acao) => {
     const item = document.createElement("li");
     item.textContent = acao;
     lista.appendChild(item);

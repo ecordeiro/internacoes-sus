@@ -9,6 +9,8 @@
   --laranja: #c45911;
   --verde: #3f6b24;
   --cinza: #6b7280;
+  --sarima: #5b3a8c;
+  --prophet: #8a5a44;
   --recorte: #f3e6d4;
 }
 
@@ -163,6 +165,9 @@ select {
 .amostra.tft { border-color: var(--laranja); }
 .amostra.lstm { border-color: var(--verde); }
 .amostra.anterior { border-top-style: dashed; border-color: var(--cinza); }
+.amostra.sarima { border-color: var(--sarima); }
+.amostra.prophet { border-color: var(--prophet); }
+.legenda span.apagada { opacity: 0.4; }
 
 .legenda-texto { margin: 10px 0 0; color: var(--mudo); font-size: 14px; }
 

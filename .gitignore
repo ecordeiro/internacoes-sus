@@ -9,3 +9,4 @@ dados/cid_ans.parquet
 dados/RIPSA_*.csv
 dados/baixo_peso_uf.parquet
 dados/baixo_peso/
+dados/erro/

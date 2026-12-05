@@ -455,14 +455,28 @@ function escreverAnalise() {
   }
 
   const uf = estadoSelecionado();
+  if (quebraAtual === "total" && uf.erro && uf.melhor && total.avaliacao) {
+    const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+    const outros = Object.entries(uf.erro)
+      .filter(([nome]) => nome !== uf.melhor)
+      .map(([nome, valor]) => `${rotulos[nome]} ${inteiro(valor)}`)
+      .join(", ");
+    analiseTexto.appendChild(paragrafo(
+      "Menor erro",
+      `De ${total.avaliacao.de} a ${total.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[uf.melhor]} errou em média ${inteiro(uf.erro[uf.melhor])} internações por mês. Os outros: ${outros}. A linha forte do gráfico é essa. ${total.avaliacao.ordem}, escolhido na soma do Brasil.`,
+    ));
+  }
   const periodos = periodosAnuais(uf.observado);
   const media = periodos.reduce((acumulado, periodo) => acumulado + periodo.total, 0) / periodos.length;
   const ultimo = soma(uf.ano_anterior);
-  const previsto = soma(uf.tft);
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês do ano anterior" };
+  const vencedor = quebraAtual === "total" && uf.melhor && uf[uf.melhor] ? uf[uf.melhor] : null;
+  const previsto = soma(vencedor || uf.tft);
   const delta = previsto - ultimo;
+  const deltaTft = soma(uf.tft) - ultimo;
   const itens = itensPrevisao();
   const deltaLstm = soma(uf.lstm) - ultimo;
-  const avisoLstm = !quaseParado(delta, ultimo) && !quaseParado(deltaLstm, ultimo) && (delta > 0) !== (deltaLstm > 0)
+  const avisoLstm = !vencedor && !quaseParado(deltaTft, ultimo) && !quaseParado(deltaLstm, ultimo) && (deltaTft > 0) !== (deltaLstm > 0)
     ? ` O LSTM vai no outro sentido e ${fraseMovimento(deltaLstm, ultimo, " internações")}.`
     : "";
 
@@ -496,15 +510,20 @@ function escreverAnalise() {
   ));
   analiseTexto.appendChild(paragrafo(
     "Previsão",
-    `De agosto de 2026 a julho de 2027, o TFT soma ${inteiro(previsto)} internações. Em relação a agosto de 2025 a julho de 2026, ${fraseMovimento(delta, ultimo, " internações")}. Esse total fica ${contraMedia} dos períodos desde 2008–2009.${avisoLstm} ${tendencia}`.trim(),
+    `De agosto de 2026 a julho de 2027, ${nomesModelo[vencedor ? uf.melhor : "tft"]} soma ${inteiro(previsto)} internações. Em relação a agosto de 2025 a julho de 2026, ${fraseMovimento(delta, ultimo, " internações")}. Esse total fica ${contraMedia} dos períodos desde 2008–2009.${avisoLstm} ${tendencia}`.trim(),
   ));
-  analiseTexto.appendChild(paragrafo("Peso aparente", textoPorque(delta, ultimo, itens)));
+  const peso = textoPorque(deltaTft, ultimo, itens);
+  analiseTexto.appendChild(paragrafo(
+    "Peso aparente",
+    vencedor && uf.melhor !== "tft" ? `Isto é a composição do TFT, não da linha forte. ${peso}` : peso,
+  ));
 
   const tituloAcoes = document.createElement("h3");
   tituloAcoes.textContent = "O que dá para preparar";
   analiseTexto.appendChild(tituloAcoes);
   const lista = document.createElement("ul");
-  sugerir(delta, ultimo, media, previsto, itens).forEach((texto) => {
+  const acoes = sugerir(delta, ultimo, media, previsto, itens);
+  (vencedor && uf.melhor !== "tft" ? acoes.slice(0, 1) : acoes).forEach((texto) => {
     const item = document.createElement("li");
     item.textContent = texto;
     lista.appendChild(item);
@@ -542,13 +561,15 @@ function desenhar() {
   const tft = aplicar(uf.tft);
   const lstm = aplicar(uf.lstm);
   const anterior = uf.ano_anterior;
+  const sarima = uf.sarima ? aplicar(uf.sarima) : null;
+  const prophet = uf.prophet ? aplicar(uf.prophet) : null;
 
   const largura = 1000;
   const altura = 480;
   const margem = { topo: 16, direita: 16, baixo: 78, esquerda: quebraAtual === "valor" || quebraAtual === "ticket" ? 96 : 72 };
   const internoL = largura - margem.esquerda - margem.direita;
   const internoA = altura - margem.topo - margem.baixo;
-  const pontos = observado.concat(tft, lstm, anterior);
+  const pontos = observado.concat(tft, lstm, anterior, sarima || [], prophet || []);
   const minimo = Math.min(...pontos);
   const maximo = Math.max(...pontos);
   const folga = (maximo - minimo) * 0.08 || 1;
@@ -560,7 +581,12 @@ function desenhar() {
   const faixa = `M ${xDe(inicioPrevisao) - internoL / meses.length / 2} ${margem.topo} H ${largura - margem.direita} V ${margem.topo + internoA} H ${xDe(inicioPrevisao) - internoL / meses.length / 2} Z`;
   const linha = (valores, deslocamento, cor, extra) => {
     const d = valores.map((valor, i) => `${i === 0 ? "M" : "L"} ${xDe(i + deslocamento).toFixed(1)} ${yDe(valor).toFixed(1)}`).join(" ");
-    return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="2.2" ${extra}></path>`;
+    return `<path d="${d}" fill="none" stroke="${cor}" ${extra}></path>`;
+  };
+  const traco = (nome, extra) => {
+    const forte = !uf.melhor || uf.melhor === nome;
+    const peso = forte ? 'stroke-width="2.6"' : 'stroke-width="1.6" stroke-opacity="0.28"';
+    return `${peso} ${extra}`;
   };
 
   let grade = "";
@@ -584,10 +610,14 @@ function desenhar() {
     ${grade}
     <path d="${faixa}" fill="#f8efe3"></path>
     <line x1="${xDe(inicioPrevisao) - internoL / meses.length / 2}" x2="${xDe(inicioPrevisao) - internoL / meses.length / 2}" y1="${margem.topo}" y2="${margem.topo + internoA}" stroke="#d6d3d1"></line>
-    ${linha(observado, 0, "#1f4e79", "")}
-    ${linha(anterior, inicioPrevisao, "#6b7280", 'stroke-dasharray="5 4"')}
-    ${linha(tft, inicioPrevisao, "#c45911", "")}
-    ${linha(lstm, inicioPrevisao, "#3f6b24", "")}
+    ${linha(observado, 0, "#1f4e79", 'stroke-width="2.4"')}
+    ${[
+      ["ano_anterior", anterior, "#6b7280", 'stroke-dasharray="5 4"'],
+      ["prophet", prophet, "#8a5a44", ""],
+      ["sarima", sarima, "#5b3a8c", ""],
+      ["lstm", lstm, "#3f6b24", ""],
+      ["tft", tft, "#c45911", ""],
+    ].filter((item) => item[1]).sort((a, b) => Number(a[0] === uf.melhor) - Number(b[0] === uf.melhor)).map(([nome, valores, cor, extra]) => linha(valores, inicioPrevisao, cor, traco(nome, extra))).join("")}
     ${datas}
   `;
 
@@ -595,19 +625,26 @@ function desenhar() {
   cenarioValor.textContent = sinal;
   titulo.textContent = `${atual.nome}: o azul é o observado até julho de 2026. A faixa à direita é a previsão, com simulação de ${sinal}.`;
   resumo.textContent = `${TEXTO[quebraAtual]} Previsão de agosto de 2026 a julho de 2027.`;
-  legenda.innerHTML = [
-    ["", "observado"],
-    ["tft", escala === 1 ? "TFT" : `TFT ${sinal}`],
-    ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`],
-    ["anterior", "mesmo mês do ano anterior"],
-  ].map(([classe, texto]) => `<span><i class="amostra ${classe}"></i>${texto}</span>`).join("");
-
+  const itensLegenda = [
+    ["", "observado", ""],
+    ["tft", escala === 1 ? "TFT" : `TFT ${sinal}`, "tft"],
+    ["lstm", escala === 1 ? "LSTM" : `LSTM ${sinal}`, "lstm"],
+    ["anterior", "mesmo mês do ano anterior", "ano_anterior"],
+  ];
+  if (sarima) itensLegenda.push(["sarima", "SARIMA", "sarima"], ["prophet", "Prophet", "prophet"]);
+  legenda.innerHTML = itensLegenda.map(([classe, texto, nome]) => {
+    const apagada = uf.melhor && nome && uf.melhor !== nome ? " apagada" : "";
+    return `<span class="${apagada.trim()}"><i class="amostra ${classe}"></i>${texto}</span>`;
+  }).join("");
+  const extras = sarima ? "<th>SARIMA</th><th>Prophet</th>" : "";
+  document.querySelector("#tabela thead tr").innerHTML = `<th>Mês</th><th>Mesmo mês do ano anterior</th><th>TFT</th><th>LSTM</th>${extras}`;
   corpo.innerHTML = fonte.horizonte.map((mes, i) => `
     <tr>
       <td>${nomeMes(mes)}</td>
       <td>${formatarNumero(anterior[i])}</td>
       <td>${formatarNumero(tft[i])}</td>
       <td>${formatarNumero(lstm[i])}</td>
+      ${sarima ? `<td>${formatarNumero(sarima[i])}</td><td>${formatarNumero(prophet[i])}</td>` : ""}
     </tr>
   `).join("");
   escreverAnalise();
