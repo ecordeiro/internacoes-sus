@@ -6,3 +6,6 @@ dados/ans/zip/
 dados/ans/parquet/
 dados/cid_sus.parquet
 dados/cid_ans.parquet
+dados/RIPSA_*.csv
+dados/baixo_peso_uf.parquet
+dados/baixo_peso/
