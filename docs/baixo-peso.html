@@ -63,7 +63,7 @@
         <thead>
           <tr>
             <th>Ano</th>
-            <th>Proporção</th>
+            <th>Nascidos vivos</th>
             <th>Contra o anterior</th>
             <th>Contra a média</th>
           </tr>
@@ -75,19 +75,19 @@
 
   <footer>
     <p>
-      A proporção é o número de nascidos vivos com menos de 2.500 g dividido pelos nascidos vivos daquele grupo, em porcentagem.
-      No total, o grupo é todos os nascidos vivos. Em pré-termo, a termo e pós-termo, o grupo é só quem nasceu naquela idade gestacional.
-      O número soma os municípios do estado. Não é a média das proporções municipais.
+      O número é a contagem de nascidos vivos com menos de 2.500 g. No total entram todos. Em pré-termo, a termo e pós-termo entra só quem nasceu naquela idade gestacional.
+      Os três grupos não fecham o total: uma parte dos nascimentos fica com a duração da gestação ignorada.
+      A conta soma os municípios do estado.
     </p>
     <p>
       A série anual vai de 2000 a 2024. A previsão cobre 2025 a 2034. O LSTM parte do último ano observado e soma uma correção. O TFT usa os cinco anos anteriores e o número do ano.
       Como são 25 anos para um horizonte de 10, a memória cabe em 5. O ano entra no lugar do calendário mensal, que nessa série não existe. Com tão poucos anos, o TFT pode se afastar do último ponto no começo da previsão e se reaproximar ao longo da década. São contas desta página, não projeção oficial do Ministério da Saúde.
     </p>
     <p>
-      Em 2011 o SINASC mudou o registro da idade gestacional. A proporção de baixo peso entre os prematuros sai de um patamar perto de 60% para perto de 45%.
-      A série total não depende dessa classificação e segue contínua. A simulação só multiplica a previsão desenhada. Ela não entra na leitura nem na tabela.
+      Em 2011 o SINASC mudou o registro da idade gestacional. Nascimentos passam de um grupo para outro, e as séries de pré-termo, a termo e pós-termo mudam de nível. A série total não depende dessa classificação.
+      A simulação só multiplica a previsão desenhada. Ela não entra na leitura nem na tabela.
     </p>
   </footer>
-  <script src="baixo-peso.js?v=2"></script>
+  <script src="baixo-peso.js?v=3"></script>
 </body>
 </html>

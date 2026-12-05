@@ -11,22 +11,22 @@ const leitura = document.querySelector("#leitura");
 const corpo = document.querySelector("#tabela-anual tbody");
 
 const TEXTO = {
-  total: "Entre todos os nascidos vivos, a porcentagem com menos de 2.500 g.",
-  pre_termo: "Entre os nascidos vivos prematuros, a porcentagem com baixo peso.",
-  a_termo: "Entre os nascidos vivos a termo, a porcentagem com baixo peso.",
-  pos_termo: "Entre os nascidos vivos pós-termo, a porcentagem com baixo peso.",
+  total: "Nascidos vivos com menos de 2.500 g.",
+  pre_termo: "Nascidos vivos prematuros com baixo peso.",
+  a_termo: "Nascidos vivos a termo com baixo peso.",
+  pos_termo: "Nascidos vivos pós-termo com baixo peso.",
 };
 
 let dados = null;
 let quebraAtual = "total";
 
-function pct(valor) {
-  return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+function inteiro(valor) {
+  return Math.round(valor).toLocaleString("pt-BR");
 }
 
-function pontos(valor) {
+function delta(valor) {
   const sinal = valor > 0 ? "+" : "";
-  return `${sinal}${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} p.p.`;
+  return `${sinal}${Math.round(valor).toLocaleString("pt-BR")}`;
 }
 
 function media(valores) {
@@ -44,7 +44,7 @@ function estadoAtual() {
 
 function aplicar(valores) {
   const escala = fator();
-  return valores.map((valor) => Math.min(100, Math.max(0, valor * escala)));
+  return valores.map((valor) => Math.max(0, valor * escala));
 }
 
 function desenhar() {
@@ -60,7 +60,7 @@ function desenhar() {
   const ancora = estado.ancora;
   const largura = 1000;
   const altura = 480;
-  const margem = { topo: 16, direita: 16, baixo: 36, esquerda: 56 };
+  const margem = { topo: 16, direita: 16, baixo: 36, esquerda: 72 };
   const internoL = largura - margem.esquerda - margem.direita;
   const internoA = altura - margem.topo - margem.baixo;
   const todos = observado.concat(tft, lstm, ancora);
@@ -68,7 +68,7 @@ function desenhar() {
   const maximo = Math.max(...todos);
   const folga = (maximo - minimo) * 0.08 || 1;
   const y0 = Math.max(0, minimo - folga);
-  const y1 = Math.min(100, maximo + folga);
+  const y1 = maximo + folga;
   const xDe = (indice) => margem.esquerda + (indice + 0.5) * (internoL / anos.length);
   const yDe = (valor) => margem.topo + (1 - (valor - y0) / (y1 - y0)) * internoA;
   const inicioPrevisao = observado.length;
@@ -82,7 +82,7 @@ function desenhar() {
     const valor = y0 + ((y1 - y0) * i) / 4;
     const y = yDe(valor);
     grade += `<line x1="${margem.esquerda}" x2="${largura - margem.direita}" y1="${y}" y2="${y}" stroke="#efe8dc"></line>`;
-    grade += `<text x="${margem.esquerda - 8}" y="${y + 4}" text-anchor="end" fill="#57534e" font-size="12">${pct(valor)}</text>`;
+    grade += `<text x="${margem.esquerda - 8}" y="${y + 4}" text-anchor="end" fill="#57534e" font-size="12">${inteiro(valor)}</text>`;
   }
   const passo = anos.length > 24 ? 5 : anos.length > 16 ? 2 : 1;
   let datas = "";
@@ -116,7 +116,7 @@ function escreverTabela(estado) {
     const valor = observado[i];
     const anterior = i === 0 ? null : observado[i - 1];
     const tr = document.createElement("tr");
-    [String(ano), pct(valor), anterior === null ? "—" : pontos(valor - anterior), pontos(valor - base)].forEach((texto) => {
+    [String(ano), inteiro(valor), anterior === null ? "—" : delta(valor - anterior), delta(valor - base)].forEach((texto) => {
       const td = document.createElement("td");
       td.textContent = texto;
       tr.appendChild(td);
@@ -128,7 +128,7 @@ function escreverTabela(estado) {
     const anterior = i === 0 ? ultimo : estado.tft[i - 1];
     const tr = document.createElement("tr");
     tr.className = "previsto";
-    [String(ano), pct(valor), pontos(valor - anterior), pontos(valor - base)].forEach((texto) => {
+    [String(ano), inteiro(valor), delta(valor - anterior), delta(valor - base)].forEach((texto) => {
       const td = document.createElement("td");
       td.textContent = texto;
       tr.appendChild(td);
@@ -138,7 +138,7 @@ function escreverTabela(estado) {
   const fimTft = estado.tft[estado.tft.length - 1];
   const fimLstm = estado.lstm[estado.lstm.length - 1];
   const mediaTft = media(estado.tft);
-  leitura.textContent = `${estado.nome}. Em 2024, ${pct(ultimo)}. A média de 2000 a 2024 é ${pct(base)}. Na previsão, o TFT termina 2034 em ${pct(fimTft)} (${pontos(fimTft - ultimo)} contra 2024) e a média de 2025 a 2034 fica em ${pct(mediaTft)}. O LSTM termina 2034 em ${pct(fimLstm)}. As linhas em destaque são o TFT.`;
+  leitura.textContent = `${estado.nome}. Em 2024, ${inteiro(ultimo)} nascidos vivos com baixo peso. A média de 2000 a 2024 é ${inteiro(base)}. Na previsão, o TFT termina 2034 em ${inteiro(fimTft)} (${delta(fimTft - ultimo)} contra 2024) e a média de 2025 a 2034 fica em ${inteiro(mediaTft)}. O LSTM termina 2034 em ${inteiro(fimLstm)}. As linhas em destaque são o TFT.`;
 }
 
 fetch("dados/baixo_peso.json")

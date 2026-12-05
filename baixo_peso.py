@@ -1,9 +1,9 @@
-"""Proporção de baixo peso ao nascer, RIPSA FRP.7.02, e a previsão de dez anos.
+"""Nascidos vivos com baixo peso, RIPSA FRP.7.02, e a previsão de dez anos.
 
-A série é anual, de 2000 a 2024. A proporção soma os nascidos vivos do
-estado. O LSTM parte do último ano e aprende a correção, no mesmo desenho
-da previsão já publicada. O TFT usa o histórico de 5 anos e o número do
-ano. Com 25 anos e horizonte de 10, a memória cabe em 5.
+A série é a contagem anual, de 2000 a 2024, somando os municípios do
+estado. O LSTM parte do último ano e aprende a correção. O TFT usa o
+histórico de 5 anos e o número do ano. Com 25 anos e horizonte de 10,
+a memória cabe em 5.
 """
 
 import json
@@ -41,10 +41,10 @@ COLUNAS = {
     "demoninador_numero_de_nascidos_vivos": "den_total",
 }
 QUEBRAS = {
-    "total": ("num_total", "den_total"),
-    "pre_termo": ("num_pre", "den_pre"),
-    "a_termo": ("num_termo", "den_termo"),
-    "pos_termo": ("num_pos", "den_pos"),
+    "total": "num_total",
+    "pre_termo": "num_pre",
+    "a_termo": "num_termo",
+    "pos_termo": "num_pos",
 }
 
 
@@ -77,19 +77,15 @@ def agregar(reusar: bool = True) -> pd.DataFrame:
     return quadro
 
 
-def taxa(quadro: pd.DataFrame, numerador: str, denominador: str) -> pd.DataFrame:
+def contagem(quadro: pd.DataFrame, coluna: str) -> pd.DataFrame:
     anos = pd.date_range("2000-01-01", "2024-01-01", freq="YS")
-    estados = {}
-    brasil_num = quadro.groupby("ANO")[numerador].sum()
-    brasil_den = quadro.groupby("ANO")[denominador].sum()
-    if (brasil_den <= 0).any() or quadro[denominador].le(0).any():
-        raise ValueError(f"Denominador zero em {denominador}")
-    estados["BR"] = pd.Series(100 * brasil_num.to_numpy() / brasil_den.to_numpy(), index=anos)
+    brasil = quadro.groupby("ANO")[coluna].sum().sort_index()
+    estados = {"BR": pd.Series(brasil.to_numpy(dtype=float), index=anos)}
     for uf in UFS:
         fatia = quadro.loc[quadro["SIGLAUF"].eq(uf)].sort_values("ANO")
         if len(fatia) != len(anos):
-            raise ValueError(f"{uf} não tem os 25 anos em {denominador}")
-        estados[uf] = pd.Series(100 * fatia[numerador].to_numpy() / fatia[denominador].to_numpy(), index=anos)
+            raise ValueError(f"{uf} não tem os 25 anos em {coluna}")
+        estados[uf] = pd.Series(fatia[coluna].to_numpy(dtype=float), index=anos)
     return pd.DataFrame(estados)
 
 
@@ -139,7 +135,7 @@ def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
         previsto = modelo(p_teste, f_teste).numpy()
     quadro = pd.DataFrame(index=futuro, columns=list(painel.columns), dtype=float)
     for i, serie in enumerate(series):
-        quadro[serie] = np.clip(escala.desfazer(serie, previsto[i]), 0, 100)
+        quadro[serie] = np.clip(escala.desfazer(serie, previsto[i]), 0, None)
     return quadro
 
 
@@ -198,12 +194,12 @@ def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
     valores = saida.output.detach().numpy()
     quadro = pd.DataFrame(index=futuro, columns=list(painel.columns), dtype=float)
     for i, serie in enumerate(saida.index["serie"]):
-        quadro[serie] = np.clip(valores[i], 0, 100)
+        quadro[serie] = np.clip(valores[i], 0, None)
     return quadro
 
 
-def lista(valores: pd.Series) -> list[float]:
-    return [round(float(item), 2) for item in valores.to_numpy()]
+def lista(valores: pd.Series) -> list[int]:
+    return [int(round(float(item))) for item in valores.to_numpy()]
 
 
 def gravar(quadro: pd.DataFrame, paineis: dict[str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]]) -> None:
@@ -220,11 +216,11 @@ def gravar(quadro: pd.DataFrame, paineis: dict[str, tuple[pd.DataFrame, pd.DataF
                 "observado": lista(observado[sigla]),
                 "tft": lista(tft[sigla]),
                 "lstm": lista(lstm[sigla]),
-                "ancora": [round(float(item), 2) for item in repetido],
+                "ancora": [int(round(float(item))) for item in repetido],
             })
             print(
-                f"{nome} {sigla} 2024 {observado[sigla].iloc[-1]:.2f}  "
-                f"TFT 2034 {tft[sigla].iloc[-1]:.2f}  LSTM 2034 {lstm[sigla].iloc[-1]:.2f}",
+                f"{nome} {sigla} 2024 {observado[sigla].iloc[-1]:.0f}  "
+                f"TFT 2034 {tft[sigla].iloc[-1]:.0f}  LSTM 2034 {lstm[sigla].iloc[-1]:.0f}",
                 flush=True,
             )
         quebras[nome] = estados
@@ -241,10 +237,10 @@ def gravar(quadro: pd.DataFrame, paineis: dict[str, tuple[pd.DataFrame, pd.DataF
 def main() -> None:
     quadro = agregar()
     paineis = {}
-    for nome, (numerador, denominador) in QUEBRAS.items():
+    for nome, coluna in QUEBRAS.items():
         destino_tft = MODELOS / f"{nome}_tft.parquet"
         destino_lstm = MODELOS / f"{nome}_lstm.parquet"
-        observado = taxa(quadro, numerador, denominador)
+        observado = contagem(quadro, coluna)
         if destino_tft.exists() and destino_lstm.exists():
             tft = pd.read_parquet(destino_tft)
             lstm = pd.read_parquet(destino_lstm)
