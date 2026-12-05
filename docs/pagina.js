@@ -373,9 +373,11 @@ function escreverCusto() {
     : periodosSomados(meses, valor.observado);
   const media = periodos.reduce((acumulado, periodo) => acumulado + periodo.total, 0) / periodos.length;
   const ultimo = periodos[periodos.length - 1].total;
-  const previsto = ticket
-    ? soma(valor.tft) / Math.max(1, soma(quantidade.tft))
-    : soma(valor.tft);
+  const serieCusto = custos.series[quebraAtual][sigla];
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês do ano anterior" };
+  const caminho = serieCusto.melhor && serieCusto[serieCusto.melhor] ? serieCusto[serieCusto.melhor] : serieCusto.tft;
+  const nomeModelo = nomesModelo[serieCusto.melhor] || "o TFT";
+  const previsto = ticket ? soma(caminho) / caminho.length : soma(caminho);
   const formatar = ticket
     ? (item) => item.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : reais;
@@ -420,8 +422,8 @@ function escreverCusto() {
   analiseTexto.appendChild(paragrafo(
     "Previsão",
     `${ticket
-      ? `De agosto de 2026 a julho de 2027, o ticket médio do período fica ${formatar(previsto)}`
-      : `De agosto de 2026 a julho de 2027, o TFT soma ${formatar(previsto)}`}. Em relação a agosto de 2025 a julho de 2026, ${fraseMovimento(delta, ultimo, ticket ? " reais" : " no valor aprovado")}. Esse nível fica ${contraMedia} dos períodos desde 2008–2009. ${tendencia}`.replace(/\s+/g, " ").trim(),
+      ? `De agosto de 2026 a julho de 2027, ${nomeModelo} deixa o ticket médio dos doze meses em ${formatar(previsto)}`
+      : `De agosto de 2026 a julho de 2027, ${nomeModelo} soma ${formatar(previsto)}`}. Em relação a agosto de 2025 a julho de 2026, ${fraseMovimento(delta, ultimo, ticket ? " reais" : " no valor aprovado")}. Esse nível fica ${contraMedia} dos períodos desde 2008–2009. ${tendencia}`.replace(/\s+/g, " ").trim(),
   ));
   let conta = `A quantidade de internações responde por ${reais(efeitoVolume)} e o ticket médio por ${reais(efeitoTicket)}.`;
   if (Math.abs(efeitoCruzado) >= Math.max(Math.abs(v1 - v0) * 0.1, 1)) {
@@ -429,12 +431,55 @@ function escreverCusto() {
   }
   analiseTexto.appendChild(paragrafo(
     "Quantidade e ticket",
-    `A variação do valor aprovado no período é ${reais(v1 - v0)}. ${conta} O ticket passa de ${t0.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })} para ${t1.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
+    `${serieCusto.melhor && serieCusto.melhor !== "tft" ? "Isto é a composição do TFT, não da linha forte. " : ""}A variação do valor aprovado no período é ${reais(v1 - v0)}. ${conta} O ticket passa de ${t0.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })} para ${t1.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
   ));
   if (fator() !== 1) {
     const sinal = `${fator() > 1 ? "+" : ""}${Math.round((fator() - 1) * 100)}%`;
     analiseTexto.appendChild(paragrafo("", `A simulação de ${sinal} fica de fora desta leitura e da tabela.`, "olho-analise"));
   }
+}
+
+function avaliacaoDaAba() {
+  if (quebraAtual === "total") {
+    return { serie: estadoSelecionado(), avaliacao: total.avaliacao, unidade: "internações por mês", ordem: total.avaliacao ? total.avaliacao.ordem : "" };
+  }
+  if (quebraAtual === "valor" || quebraAtual === "ticket") {
+    if (!custos || !custos.avaliacao) return null;
+    return {
+      serie: custos.series[quebraAtual][estadoEl.value],
+      avaliacao: custos.avaliacao[quebraAtual],
+      unidade: quebraAtual === "valor" ? "reais por mês" : "reais por internação",
+      ordem: custos.avaliacao[quebraAtual].ordem,
+    };
+  }
+  if (!quebrasDados) return null;
+  const bloco = quebrasDados.quebras[quebraAtual];
+  if (!bloco.avaliacao) return null;
+  return {
+    serie: bloco.series[estadoEl.value][grupoEl.value],
+    avaliacao: bloco.avaliacao,
+    unidade: "internações por mês",
+    ordem: bloco.avaliacao.ordens[grupoEl.value],
+  };
+}
+
+function escreverErroSerie() {
+  const atual = avaliacaoDaAba();
+  if (!atual || !atual.serie.erro || !atual.serie.melhor) return;
+  const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+  const outros = Object.entries(atual.serie.erro)
+    .filter(([nome]) => nome !== atual.serie.melhor)
+    .map(([nome, valor]) => `${rotulos[nome]} ${inteiro(valor)}`)
+    .join(", ");
+  const fora = ["tft", "lstm"].filter((nome) => atual.serie[nome] && atual.serie.erro[nome] == null);
+  const nomesFora = juntar(fora.map((nome) => rotulos[nome]));
+  const aviso = fora.length
+    ? ` ${nomesFora.charAt(0).toUpperCase()}${nomesFora.slice(1)} ${fora.length > 1 ? "ficam" : "fica"} de fora da conta: com três anos de histórico, a memória usa a série inteira e não sobra um ano de teste.`
+    : "";
+  analiseTexto.appendChild(paragrafo(
+    "Menor erro",
+    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${inteiro(atual.serie.erro[atual.serie.melhor])} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é essa. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
+  ));
 }
 
 function escreverAnalise() {
@@ -443,6 +488,7 @@ function escreverAnalise() {
   analiseTexto.replaceChildren();
   if (corpoAnual) corpoAnual.replaceChildren();
   if (!total) return;
+  escreverErroSerie();
   if (quebraAtual === "valor" || quebraAtual === "ticket") {
     if (tituloColuna) tituloColuna.textContent = quebraAtual === "valor" ? "Valor aprovado" : "Ticket médio";
     escreverCusto();
@@ -455,17 +501,6 @@ function escreverAnalise() {
   }
 
   const uf = estadoSelecionado();
-  if (quebraAtual === "total" && uf.erro && uf.melhor && total.avaliacao) {
-    const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
-    const outros = Object.entries(uf.erro)
-      .filter(([nome]) => nome !== uf.melhor)
-      .map(([nome, valor]) => `${rotulos[nome]} ${inteiro(valor)}`)
-      .join(", ");
-    analiseTexto.appendChild(paragrafo(
-      "Menor erro",
-      `De ${total.avaliacao.de} a ${total.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[uf.melhor]} errou em média ${inteiro(uf.erro[uf.melhor])} internações por mês. Os outros: ${outros}. A linha forte do gráfico é essa. ${total.avaliacao.ordem}, escolhido na soma do Brasil.`,
-    ));
-  }
   const periodos = periodosAnuais(uf.observado);
   const media = periodos.reduce((acumulado, periodo) => acumulado + periodo.total, 0) / periodos.length;
   const ultimo = soma(uf.ano_anterior);
@@ -661,14 +696,14 @@ fetch("dados/previsao.json")
     estadoEl.innerHTML = ordenados.map((uf) => `<option value="${uf.sigla}">${uf.nome}</option>`).join("");
     estadoEl.value = "SP";
     desenhar();
-    return fetch("dados/quebras.json");
+    return fetch("dados/quebras.json?v=7");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {
     quebrasDados = dados;
     atualizarGrupo();
     desenhar();
-    return fetch("dados/custos.json");
+    return fetch("dados/custos.json?v=7");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {

@@ -115,6 +115,10 @@ function serieAtual() {
         tft,
         lstm: bloco[`${quebraAtual}_lstm`] || null,
         ano_anterior: bloco[`${quebraAtual}_ano_anterior`] || null,
+        sarima: bloco[`${quebraAtual}_sarima`] || null,
+        prophet: bloco[`${quebraAtual}_prophet`] || null,
+        erro: bloco[`${quebraAtual}_erro`] || null,
+        melhor: bloco[`${quebraAtual}_melhor`] || null,
       },
     };
   }
@@ -144,6 +148,10 @@ function serieAtual() {
         tft: razao(serie.tft, serie.valor_tft),
         lstm: razao(serie.lstm, serie.valor_lstm),
         ano_anterior: observado.slice(-12),
+        sarima: serie.ticket_sarima || null,
+        prophet: serie.ticket_prophet || null,
+        erro: serie.ticket_erro || null,
+        melhor: serie.ticket_melhor || null,
       },
     };
   }
@@ -403,7 +411,10 @@ function textoAcao(delta, ultimo, periodosAno) {
 
 function escreverSerieCurta(sigla, serie, nomeSerie) {
   const linhas = periodos(ans.meses, serie.observado, false);
-  const previsto = soma(serie.tft);
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês do ano anterior" };
+  const caminho = serie.melhor && serie[serie.melhor] ? serie[serie.melhor] : serie.tft;
+  const nomeModelo = nomesModelo[serie.melhor] || "o TFT";
+  const previsto = soma(caminho);
   const { media, ultimo } = escreverTabela(linhas, true);
   const delta = previsto - ultimo;
   const tr = document.createElement("tr");
@@ -420,7 +431,7 @@ function escreverSerieCurta(sigla, serie, nomeSerie) {
     : `${pct1((media - previsto) / media)} abaixo da média`;
   analiseTexto.append(
     paragrafo("", `${nomeEstado(sigla)}, ${nomeSerie}. Cada linha é um ano, de janeiro a dezembro. A média de ${numero.format(Math.round(media))} usa só os anos já observados.`),
-    paragrafo("Previsão", `Em 2026, o TFT soma ${numero.format(Math.round(previsto))}. Em relação a 2025, ${fraseMovimento(delta, ultimo)}. Esse nível fica ${contraMedia} dos anos desde 2015.`),
+    paragrafo("Previsão", `Em 2026, ${nomeModelo} soma ${numero.format(Math.round(previsto))}. Em relação a 2025, ${fraseMovimento(delta, ultimo)}. Esse nível fica ${contraMedia} dos anos desde 2015.`),
     paragrafo("", "Esta leitura é só desta série. Ela não explica o total de internações."),
   );
   if (fator() !== 1) analiseTexto.append(paragrafo("", "A simulação fica de fora desta leitura e da tabela."));
@@ -443,11 +454,17 @@ function escreverDinheiro(sigla) {
     );
     return;
   }
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês do ano anterior" };
+  const chave = quebraAtual;
+  const caminho = bloco[`${chave}_melhor`] && bloco[`${chave}_${bloco[`${chave}_melhor`]}`]
+    ? bloco[`${chave}_${bloco[`${chave}_melhor`]}`]
+    : bloco[`${chave}_tft`];
+  const nomeModelo = nomesModelo[bloco[`${chave}_melhor`]] || "o TFT";
   const n0 = soma(quantidade.observado.slice(-12));
   const n1 = soma(quantidade.tft);
   const v0 = soma(bloco.valor.slice(-12));
   const v1 = soma(bloco.valor_tft);
-  const previsto = ticket ? v1 / Math.max(1, n1) : v1;
+  const previsto = ticket ? soma(caminho) / caminho.length : soma(caminho);
   const delta = previsto - ultimo;
   const tr = document.createElement("tr");
   tr.className = "previsto";
@@ -463,7 +480,7 @@ function escreverDinheiro(sigla) {
     : `${pct1((media - previsto) / media)} abaixo da média`;
   analiseTexto.append(
     paragrafo("", intro),
-    paragrafo("Previsão", `${ticket ? `Em 2026, o ticket médio do ano fica ${formatar(previsto)}` : `Em 2026, o TFT soma ${formatar(previsto)}`}. Em relação a 2025, ${delta >= 0 ? "sobe" : "cai"} ${formatar(Math.abs(delta))} (${delta >= 0 ? "+" : "−"}${pct1(ultimo ? delta / ultimo : 0)}). Esse nível fica ${contraMedia} de 2023 a 2025. A rede usa 12 meses de memória, porque o valor pago só existe desde 2023. O ticket previsto é o valor previsto dividido pela previsão de internações.`),
+    paragrafo("Previsão", `${ticket ? `Em 2026, ${nomeModelo} deixa o ticket médio dos doze meses em ${formatar(previsto)}` : `Em 2026, ${nomeModelo} soma ${formatar(previsto)}`}. Em relação a 2025, ${delta >= 0 ? "sobe" : "cai"} ${formatar(Math.abs(delta))} (${delta >= 0 ? "+" : "−"}${pct1(ultimo ? delta / ultimo : 0)}). Esse nível fica ${contraMedia} de 2023 a 2025. A rede usa 12 meses de memória, porque o valor pago só existe desde 2023.`),
   );
   if (!ticket) {
     const t0 = n0 ? v0 / n0 : 0;
@@ -473,27 +490,53 @@ function escreverDinheiro(sigla) {
     const parte = (valor) => valor < 0 ? `reduz ${reais(Math.abs(valor))}` : `responde por ${reais(valor)}`;
     analiseTexto.append(paragrafo(
       "Quantidade e ticket",
-      `A variação do valor pago é ${reais(v1 - v0)}. A quantidade de internações ${parte(efeitoVolume)} e o ticket médio ${parte(efeitoTicket)}. O ticket passa de ${t0.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })} para ${t1.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
+      `${bloco.valor_melhor && bloco.valor_melhor !== "tft" ? "Isto é a composição do TFT, não da linha forte. " : ""}A variação do valor pago é ${reais(v1 - v0)}. A quantidade de internações ${parte(efeitoVolume)} e o ticket médio ${parte(efeitoTicket)}. O ticket passa de ${t0.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })} para ${t1.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`,
     ));
   }
   if (fator() !== 1) analiseTexto.append(paragrafo("", "A simulação fica de fora desta leitura e da tabela."));
 }
 
+function avaliacaoDaAba() {
+  const atual = serieAtual();
+  if (quebraAtual === "total") {
+    return { serie: atual.valores, avaliacao: ans.avaliacao, unidade: "internações por mês", ordem: ans.avaliacao.ordem };
+  }
+  if (quebraAtual === "valor" || quebraAtual === "ticket") {
+    const bloco = ans.valor.avaliacao && ans.valor.avaliacao[quebraAtual];
+    return bloco ? { serie: atual.valores, avaliacao: bloco, unidade: bloco.unidade, ordem: bloco.ordem } : null;
+  }
+  const quebra = ans.quebras[quebraAtual];
+  const avaliacao = vistaTicket() ? quebra.avaliacao_ticket : quebra.avaliacao;
+  if (!avaliacao) return null;
+  const ordem = avaliacao.ordens ? avaliacao.ordens[grupoSelecionado()] : avaliacao.ordem;
+  return { serie: atual.valores, avaliacao, unidade: avaliacao.unidade, ordem };
+}
+
+function escreverErroSerie() {
+  const atual = avaliacaoDaAba();
+  if (!atual || !atual.serie.erro || !atual.serie.melhor) return;
+  const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+  const outros = Object.entries(atual.serie.erro)
+    .filter(([nome]) => nome !== atual.serie.melhor)
+    .map(([nome, valor]) => `${rotulos[nome]} ${numero.format(valor)}`)
+    .join(", ");
+  const fora = ["tft", "lstm"].filter((nome) => atual.serie[nome] && atual.serie.erro[nome] == null);
+  const nomesFora = fora.map((nome) => rotulos[nome]).join(" e ");
+  const aviso = vistaTicket() && fora.length
+    ? " O LSTM e o TFT desenhados são a previsão da quantidade dividida pela do valor. O valor tem três anos, curtos para um teste do TFT, então a conta fica entre o ano anterior, o SARIMA e o Prophet."
+    : fora.length
+      ? ` ${nomesFora.charAt(0).toUpperCase()}${nomesFora.slice(1)} ${fora.length > 1 ? "ficam" : "fica"} de fora da conta: com três anos de histórico, a memória usa a série inteira e não sobra um ano de teste.`
+      : "";
+  analiseTexto.appendChild(paragrafo(
+    "Menor erro",
+    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${numero.format(atual.serie.erro[atual.serie.melhor])} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é essa. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
+  ));
+}
+
 function escreverAnalise() {
   analiseTexto.replaceChildren();
   const sigla = estadoEl.value;
-  const estadoTotal = ans.estados.find((item) => item.sigla === sigla);
-  if (quebraAtual === "total" && estadoTotal.erro && estadoTotal.melhor && ans.avaliacao) {
-    const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
-    const outros = Object.entries(estadoTotal.erro)
-      .filter(([nome]) => nome !== estadoTotal.melhor)
-      .map(([nome, valor]) => `${rotulos[nome]} ${numero.format(valor)}`)
-      .join(", ");
-    analiseTexto.appendChild(paragrafo(
-      "Menor erro",
-      `De ${ans.avaliacao.de} a ${ans.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[estadoTotal.melhor]} errou em média ${numero.format(estadoTotal.erro[estadoTotal.melhor])} internações por mês. Os outros: ${outros}. A linha forte do gráfico é essa. ${ans.avaliacao.ordem}, escolhido na soma do Brasil.`,
-    ));
-  }
+  escreverErroSerie();
   const estado = ans.estados.find((item) => item.sigla === sigla);
   const dinheiroSemPrevisao = (quebraAtual === "valor" || quebraAtual === "ticket") && !ans.valor.series[sigla].valor_tft;
   document.querySelector("#analise h2").textContent = dinheiroSemPrevisao ? "Total do ano" : "Total do ano e a previsão";
@@ -558,6 +601,14 @@ abas.addEventListener("click", (evento) => {
   abas.querySelectorAll("button").forEach((item) => item.classList.toggle("ativa", item === botao));
   desenhar();
 });
+function ticketDoAnoMes(serie) {
+  const inicio = ans.meses.indexOf(ans.valor.meses[0]);
+  return ans.valor.meses.map((_, indice) => {
+    const quantidade = serie.observado[inicio + indice];
+    return quantidade ? serie.valor[indice] / quantidade : 0;
+  }).slice(-12);
+}
+
 function ticketDoAno(serie, ano) {
   const corte = ans.meses.indexOf(ans.valor.meses[0]);
   let pago = 0;
@@ -593,8 +644,17 @@ function escreverOperadora(sigla) {
     corpoAnual.appendChild(tr);
     if (atual != null) anterior = atual;
   });
-  const quantidadePrevista = soma(serie.tft);
-  const ticketPrevisto = quantidadePrevista ? soma(serie.valor_tft) / quantidadePrevista : null;
+  const nomesModelo = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o mesmo mês do ano anterior" };
+  const contagem = serie.melhor && serie[serie.melhor] ? serie[serie.melhor] : serie.tft;
+  const nomeContagem = nomesModelo[serie.melhor] || "o TFT";
+  const ticketSerie = serie.ticket_melhor === "ano_anterior"
+    ? ticketDoAnoMes(serie)
+    : (serie[`ticket_${serie.ticket_melhor}`] || null);
+  const nomeTicket = nomesModelo[serie.ticket_melhor] || "o ano anterior";
+  const quantidadePrevista = soma(contagem);
+  const ticketPrevisto = visto && ticketSerie
+    ? soma(ticketSerie) / ticketSerie.length
+    : (soma(serie.tft) ? soma(serie.valor_tft) / soma(serie.tft) : null);
   const ultimo = visto ? ticketDoAno(serie, linhas.at(-1).rotulo) : linhas.at(-1).total;
   const previsto = visto ? ticketPrevisto : quantidadePrevista;
   const delta = previsto - ultimo;
@@ -618,7 +678,9 @@ function escreverOperadora(sigla) {
     : `${pct1((media - previsto) / media)} abaixo da média`;
   analiseTexto.append(
     paragrafo("", `${nomeEstado(sigla)}, ${grupo}. ${explicacao} O ticket é o valor pago dividido pelas internações, em reais da época, e só existe a partir de 2023.`),
-    paragrafo("Previsão", `Em 2026, o TFT soma ${numero.format(Math.round(quantidadePrevista))} internações e o ticket médio do ano fica ${reaisCentavos(ticketPrevisto)}. Em relação a 2025, ${medida} ${delta >= 0 ? "sobe" : "cai"} ${distancia} (${delta >= 0 ? "+" : "−"}${pct1(ultimo ? delta / ultimo : 0)}). Esse nível fica ${contraMedia}.`),
+    paragrafo("Previsão", `${visto
+      ? `Em 2026, ${nomeTicket} deixa o ticket médio dos doze meses em ${reaisCentavos(ticketPrevisto)}`
+      : `Em 2026, ${nomeContagem} soma ${numero.format(Math.round(quantidadePrevista))} internações`}. Em relação a 2025, ${medida} ${delta >= 0 ? "sobe" : "cai"} ${distancia} (${delta >= 0 ? "+" : "−"}${pct1(ultimo ? delta / ultimo : 0)}). Esse nível fica ${contraMedia}.`),
   );
   if (fator() !== 1) analiseTexto.append(paragrafo("", "A simulação fica de fora desta leitura e da tabela."));
 }
@@ -633,7 +695,7 @@ vistaEl.addEventListener("change", desenhar);
 inicioEl.addEventListener("change", desenhar);
 cenarioEl.addEventListener("input", desenhar);
 
-fetch("dados/ans.json")
+fetch("dados/ans.json?v=12")
   .then((resposta) => {
     if (!resposta.ok) throw new Error("tabela ausente");
     return resposta.json();
