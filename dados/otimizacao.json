@@ -1,0 +1,250 @@
+{
+  "baixo_peso": {
+    "total": {
+      "prophet": {
+        "growth": "linear",
+        "escala": "log",
+        "changepoint_prior_scale": 0.5,
+        "changepoint_range": 0.8,
+        "n_changepoints": 10,
+        "phi": 1.0
+      },
+      "mae_validacao_prophet": 7147,
+      "formato": "curva suave, em log",
+      "ordem": [
+        0,
+        1,
+        2
+      ],
+      "sazonal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mae_validacao_sarima": 6870,
+      "validacao": {
+        "de": 2019,
+        "ate": 2021
+      },
+      "lstm": {
+        "hidden": 128,
+        "lr": 0.001,
+        "epocas": 80
+      },
+      "mae_validacao_lstm": 8457,
+      "tft": {
+        "hidden": 32,
+        "lr": 0.001,
+        "epocas": 25,
+        "dropout": 0.1
+      },
+      "mae_validacao_tft": 6346
+    },
+    "pre_termo": {
+      "prophet": {
+        "growth": "logistic",
+        "cap_mult": 1.1,
+        "floor_frac": 0.0,
+        "changepoint_prior_scale": 0.2,
+        "changepoint_range": 0.8,
+        "n_changepoints": 8,
+        "phi": 1.0
+      },
+      "mae_validacao_prophet": 6469,
+      "formato": "logística",
+      "ordem": [
+        1,
+        1,
+        1
+      ],
+      "sazonal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mae_validacao_sarima": 2512,
+      "validacao": {
+        "de": 2019,
+        "ate": 2021
+      },
+      "lstm": {
+        "hidden": 64,
+        "lr": 0.001,
+        "epocas": 80
+      },
+      "mae_validacao_lstm": 3507,
+      "tft": {
+        "hidden": 32,
+        "lr": 0.001,
+        "epocas": 25,
+        "dropout": 0.3
+      },
+      "mae_validacao_tft": 2748
+    },
+    "a_termo": {
+      "prophet": {
+        "growth": "linear",
+        "changepoint_prior_scale": 0.05,
+        "changepoint_range": 0.8,
+        "n_changepoints": 10,
+        "phi": 0.7
+      },
+      "mae_validacao_prophet": 1836,
+      "formato": "curva amortecida, presa no último ponto",
+      "ordem": [
+        1,
+        0,
+        1
+      ],
+      "sazonal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mae_validacao_sarima": 1863,
+      "validacao": {
+        "de": 2019,
+        "ate": 2021
+      },
+      "lstm": {
+        "hidden": 128,
+        "lr": 0.001,
+        "epocas": 80
+      },
+      "mae_validacao_lstm": 3499,
+      "tft": {
+        "hidden": 32,
+        "lr": 0.001,
+        "epocas": 25,
+        "dropout": 0.1
+      },
+      "mae_validacao_tft": 3676
+    },
+    "pos_termo": {
+      "prophet": {
+        "growth": "linear",
+        "escala": "log",
+        "changepoint_prior_scale": 0.5,
+        "changepoint_range": 0.8,
+        "n_changepoints": 10,
+        "phi": 1.0
+      },
+      "mae_validacao_prophet": 108,
+      "formato": "curva suave, em log",
+      "ordem": [
+        1,
+        0,
+        1
+      ],
+      "sazonal": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mae_validacao_sarima": 95,
+      "validacao": {
+        "de": 2019,
+        "ate": 2021
+      },
+      "lstm": {
+        "hidden": 64,
+        "lr": 0.0003,
+        "epocas": 80
+      },
+      "mae_validacao_lstm": 113,
+      "tft": {
+        "hidden": 32,
+        "lr": 0.001,
+        "epocas": 25,
+        "dropout": 0.1
+      },
+      "mae_validacao_tft": 85
+    }
+  },
+  "sus": {
+    "prophet": {
+      "growth": "linear",
+      "changepoint_prior_scale": 0.05,
+      "seasonality_prior_scale": 0.1,
+      "seasonality_mode": "multiplicative",
+      "n_changepoints": 25,
+      "changepoint_range": 0.8
+    },
+    "mae_validacao_prophet": 19706,
+    "formato": "reta",
+    "ordem": [
+      0,
+      1,
+      1
+    ],
+    "sazonal": [
+      0,
+      1,
+      0,
+      12
+    ],
+    "mae_validacao_sarima": 41824,
+    "validacao": {
+      "de": "2024-08",
+      "ate": "2025-07"
+    },
+    "lstm": {
+      "hidden": 64,
+      "lr": 0.0003,
+      "epocas": 80
+    },
+    "mae_validacao_lstm": 91021,
+    "tft": {
+      "hidden": 32,
+      "lr": 0.001,
+      "epocas": 25,
+      "dropout": 0.3
+    },
+    "mae_validacao_tft": 52494
+  },
+  "ans": {
+    "prophet": {
+      "growth": "linear",
+      "changepoint_prior_scale": 0.05,
+      "seasonality_prior_scale": 10.0,
+      "seasonality_mode": "additive",
+      "n_changepoints": 25,
+      "changepoint_range": 0.8
+    },
+    "mae_validacao_prophet": 31124,
+    "formato": "reta",
+    "ordem": [
+      0,
+      1,
+      0
+    ],
+    "sazonal": [
+      1,
+      1,
+      0,
+      12
+    ],
+    "mae_validacao_sarima": 24138,
+    "validacao": {
+      "de": "2024-01",
+      "ate": "2024-12"
+    },
+    "lstm": {
+      "hidden": 64,
+      "lr": 0.0003,
+      "epocas": 80
+    },
+    "mae_validacao_lstm": 49936,
+    "tft": {
+      "hidden": 32,
+      "lr": 0.001,
+      "epocas": 25,
+      "dropout": 0.3
+    },
+    "mae_validacao_tft": 38792
+  }
+}

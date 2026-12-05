@@ -40,9 +40,9 @@ def escolher_ordem(serie: pd.Series, sazonal: bool) -> tuple:
     melhor = None
     melhor_aic = np.inf
     if sazonal:
-        candidatos = [((p, 1, q), (P, 1, Q, 12)) for p in (0, 1) for q in (0, 1) for P in (0, 1) for Q in (0, 1)]
+        candidatos = grade_classica(True)
     else:
-        candidatos = [((p, d, q), (0, 0, 0, 0)) for p in (0, 1, 2) for d in (0, 1) for q in (0, 1, 2)]
+        candidatos = grade_classica(False)
     for ordem, sazonal_ordem in candidatos:
         try:
             ajuste = SARIMAX(
@@ -73,19 +73,56 @@ def prever_sarima(serie: pd.Series, passos: int, ordem: tuple, sazonal_ordem: tu
     return np.clip(np.asarray(ajuste.forecast(passos), dtype=float), 0, None)
 
 
-def prever_prophet(serie: pd.Series, passos: int, mensal: bool) -> np.ndarray:
+def prever_prophet(serie: pd.Series, passos: int, mensal: bool, ajuste: dict | None = None) -> np.ndarray:
     from prophet import Prophet
 
-    quadro = pd.DataFrame({"ds": serie.index, "y": serie.to_numpy(dtype=float)})
+    ajuste = ajuste or {}
+    crescimento = ajuste.get("growth", "linear")
+    valores = serie.to_numpy(dtype=float)
+    em_log = ajuste.get("escala") == "log"
+    if em_log:
+        if np.any(valores <= 0):
+            raise ValueError("A escala log pede uma série positiva")
+        valores = np.log(valores)
+    quadro = pd.DataFrame({"ds": serie.index, "y": valores})
+    if crescimento == "logistic":
+        topo = float(quadro["y"].max())
+        piso = float(quadro["y"].min())
+        limite = topo * float(ajuste.get("cap_mult", 1.2))
+        if limite <= topo:
+            limite = topo + 1.0
+        chao = piso * float(ajuste.get("floor_frac", 0.0))
+        if chao >= piso:
+            chao = piso - 1.0
+        quadro["cap"] = limite
+        quadro["floor"] = chao
     modelo = Prophet(
-        yearly_seasonality=mensal,
+        growth=crescimento,
+        yearly_seasonality=bool(mensal and ajuste.get("yearly_seasonality", True)),
         weekly_seasonality=False,
         daily_seasonality=False,
         uncertainty_samples=0,
+        changepoint_prior_scale=float(ajuste.get("changepoint_prior_scale", 0.05)),
+        seasonality_prior_scale=float(ajuste.get("seasonality_prior_scale", 10.0)),
+        seasonality_mode=ajuste.get("seasonality_mode", "additive"),
+        n_changepoints=int(ajuste.get("n_changepoints", 25)),
+        changepoint_range=float(ajuste.get("changepoint_range", 0.8)),
     )
     modelo.fit(quadro)
     futuro = modelo.make_future_dataframe(periods=passos, freq="MS" if mensal else "YS", include_history=False)
+    if crescimento == "logistic":
+        futuro["cap"] = float(quadro["cap"].iloc[0])
+        futuro["floor"] = float(quadro["floor"].iloc[0])
     previsto = modelo.predict(futuro)["yhat"].to_numpy(dtype=float)
+    if em_log:
+        previsto = np.exp(previsto)
+    phi = ajuste.get("phi")
+    if phi is not None and float(phi) < 0.999 and len(previsto) > 1:
+        passo = float(previsto[1] - previsto[0])
+        nivel = float(serie.iloc[-1])
+        horizontes = np.arange(1, len(previsto) + 1)
+        amortecido = float(phi)
+        previsto = nivel + passo * (1 - amortecido**horizontes) / (1 - amortecido)
     return np.clip(previsto, 0, None)
 
 
@@ -101,6 +138,49 @@ def melhor_de(erros: dict[str, int]) -> str:
     return min(erros, key=lambda nome: (erros[nome], PRIORIDADE.index(nome)))
 
 
+def grade_classica(sazonal: bool) -> list[tuple]:
+    if sazonal:
+        return [((p, 1, q), (P, 1, Q, 12)) for p in (0, 1) for q in (0, 1) for P in (0, 1) for Q in (0, 1)]
+    return [((p, d, q), (0, 0, 0, 0)) for p in (0, 1, 2) for d in (0, 1) for q in (0, 1, 2)]
+
+
+PADRAO_LSTM = {"hidden": 64, "lr": 0.001, "epocas": 80}
+PADRAO_TFT = {"hidden": 32, "lr": 0.001, "epocas": 25, "dropout": 0.1}
+
+
+def rede_igual(ajuste: dict | None, padrao: dict) -> bool:
+    if not ajuste:
+        return True
+    for chave, valor in padrao.items():
+        atual = ajuste.get(chave, valor)
+        if isinstance(valor, float):
+            if abs(float(atual) - valor) > 1e-12:
+                return False
+        elif atual != valor:
+            return False
+    return True
+
+
+def sufixo_rede(ajuste: dict | None, padrao: dict) -> str:
+    if rede_igual(ajuste, padrao):
+        return ""
+    partes = [f"{chave}{ajuste[chave]}" for chave in sorted(ajuste)]
+    return "_" + "_".join(partes).replace(".", "p")
+
+
+def carregar_otimizacao() -> dict:
+    caminho = Path("dados/otimizacao.json")
+    if not caminho.exists():
+        return {}
+    return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def ordem_salva(bloco: dict | None) -> tuple | None:
+    if not bloco or "ordem" not in bloco:
+        return None
+    return tuple(bloco["ordem"]), tuple(bloco["sazonal"])
+
+
 def nome_ordem(ordem: tuple, sazonal_ordem: tuple, sazonal: bool) -> str:
     base = f"({ordem[0]}, {ordem[1]}, {ordem[2]})"
     if not sazonal:
@@ -108,33 +188,48 @@ def nome_ordem(ordem: tuple, sazonal_ordem: tuple, sazonal: bool) -> str:
     return f"SARIMA{base}({sazonal_ordem[0]}, {sazonal_ordem[1]}, {sazonal_ordem[2]}, 12)"
 
 
+def _ler_rede(caminho: Path) -> pd.DataFrame:
+    quadro = pd.read_parquet(caminho)
+    quadro.index = pd.to_datetime(quadro.index)
+    return quadro
+
+
 def neural_mensal(treino: pd.DataFrame, corte: str, inicio: str, nome: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    destino_tft = CACHE / f"previsao_{nome}_tft.parquet"
-    destino_lstm = CACHE / f"previsao_{nome}_lstm.parquet"
+    from modelos_serie import estender, prever_lstm, prever_tft
+
+    salvo = carregar_otimizacao().get(nome) or {}
+    ajuste_lstm = salvo.get("lstm")
+    ajuste_tft = salvo.get("tft")
+    destino_lstm = CACHE / f"previsao_{nome}_lstm{sufixo_rede(ajuste_lstm, PADRAO_LSTM)}.parquet"
+    destino_tft = CACHE / f"previsao_{nome}_tft{sufixo_rede(ajuste_tft, PADRAO_TFT)}.parquet"
     if destino_tft.exists() and destino_lstm.exists():
-        tft = pd.read_parquet(destino_tft)
-        lstm = pd.read_parquet(destino_lstm)
-        tft.index = pd.to_datetime(tft.index)
-        lstm.index = pd.to_datetime(lstm.index)
         print(f"{nome}: reusando o teste neural", flush=True)
-        return tft, lstm
-    print(f"{nome}: treinando LSTM e TFT sem o último ano", flush=True)
-    tft, lstm = prever(treino, CACHE, nome, corte=corte, inicio_futuro=inicio)
+        return _ler_rede(destino_tft), _ler_rede(destino_lstm)
+    painel, futuro = estender(treino, inicio)
+    CACHE.mkdir(exist_ok=True)
+    if destino_lstm.exists():
+        lstm = _ler_rede(destino_lstm)
+    else:
+        print(f"{nome}: treinando LSTM sem o último ano {ajuste_lstm or PADRAO_LSTM}", flush=True)
+        lstm = prever_lstm(painel, futuro, corte, ajuste=ajuste_lstm)
+        lstm.to_parquet(destino_lstm)
+    if destino_tft.exists():
+        tft = _ler_rede(destino_tft)
+    else:
+        print(f"{nome}: treinando TFT sem o último ano {ajuste_tft or PADRAO_TFT}", flush=True)
+        tft = prever_tft(painel, futuro, corte, ajuste=ajuste_tft)
+        tft.to_parquet(destino_tft)
     return tft, lstm
 
 
-def neural_anual(treino: pd.DataFrame, nome: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+def neural_anual(treino: pd.DataFrame, nome: str, ajuste_lstm: dict | None = None, ajuste_tft: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     import baixo_peso as bp
 
-    destino_tft = CACHE / f"{nome}_tft.parquet"
-    destino_lstm = CACHE / f"{nome}_lstm.parquet"
+    destino_lstm = CACHE / f"{nome}_lstm{sufixo_rede(ajuste_lstm, PADRAO_LSTM)}.parquet"
+    destino_tft = CACHE / f"{nome}_tft{sufixo_rede(ajuste_tft, PADRAO_TFT)}.parquet"
     if destino_tft.exists() and destino_lstm.exists():
-        tft = pd.read_parquet(destino_tft)
-        lstm = pd.read_parquet(destino_lstm)
-        tft.index = pd.to_datetime(tft.index)
-        lstm.index = pd.to_datetime(lstm.index)
         print(f"{nome}: reusando o teste neural", flush=True)
-        return tft, lstm
+        return _ler_rede(destino_tft), _ler_rede(destino_lstm)
     antigo = (bp.CORTE, bp.INICIO_FUTURO, bp.HORIZONTE)
     bp.CORTE = "2021-01-01"
     bp.INICIO_FUTURO = "2022-01-01"
@@ -142,13 +237,22 @@ def neural_anual(treino: pd.DataFrame, nome: str) -> tuple[pd.DataFrame, pd.Data
     try:
         print(f"{nome}: treinando LSTM e TFT sem 2022 a 2024", flush=True)
         painel, futuro = bp.estender(treino)
-        lstm = bp.prever_lstm(painel, futuro)
-        tft = bp.prever_tft(painel, futuro)
+        if destino_lstm.exists():
+            lstm = _ler_rede(destino_lstm)
+        else:
+            print(f"{nome}: treinando LSTM {ajuste_lstm or PADRAO_LSTM}", flush=True)
+            lstm = bp.prever_lstm(painel, futuro, ajuste_lstm)
+            CACHE.mkdir(exist_ok=True)
+            lstm.to_parquet(destino_lstm)
+        if destino_tft.exists():
+            tft = _ler_rede(destino_tft)
+        else:
+            print(f"{nome}: treinando TFT {ajuste_tft or PADRAO_TFT}", flush=True)
+            tft = bp.prever_tft(painel, futuro, ajuste_tft)
+            CACHE.mkdir(exist_ok=True)
+            tft.to_parquet(destino_tft)
     finally:
         bp.CORTE, bp.INICIO_FUTURO, bp.HORIZONTE = antigo
-    CACHE.mkdir(exist_ok=True)
-    tft.to_parquet(destino_tft)
-    lstm.to_parquet(destino_lstm)
     return tft, lstm
 
 
@@ -158,8 +262,15 @@ def avaliar_mensal(caminho: Path, nome: str, passos_fora: int = 12) -> None:
     treino = quadro.iloc[:-passos_fora]
     real = quadro.iloc[-passos_fora:]
     brasil = treino.sum(axis=1)
-    ordem, sazonal_ordem = escolher_ordem(brasil, sazonal=True)
-    print(f"{nome}: {nome_ordem(ordem, sazonal_ordem, True)}", flush=True)
+    salvo = carregar_otimizacao().get(nome)
+    escolhida = ordem_salva(salvo)
+    if escolhida:
+        ordem, sazonal_ordem = escolhida
+        print(f"{nome}: usando a ordem já otimizada {nome_ordem(ordem, sazonal_ordem, True)}", flush=True)
+    else:
+        ordem, sazonal_ordem = escolher_ordem(brasil, sazonal=True)
+        print(f"{nome}: {nome_ordem(ordem, sazonal_ordem, True)}", flush=True)
+    ajuste = (salvo or {}).get("prophet")
     corte = treino.index[-1].strftime("%Y-%m-%d")
     inicio = real.index[0].strftime("%Y-%m-%d")
     tft_teste, lstm_teste = neural_mensal(treino, corte, inicio, nome)
@@ -174,7 +285,7 @@ def avaliar_mensal(caminho: Path, nome: str, passos_fora: int = 12) -> None:
             print(f"{nome} {sigla} SARIMA do teste falhou: {exc}", flush=True)
             classico = anterior
         try:
-            prophet = prever_prophet(serie, passos_fora, mensal=True)
+            prophet = prever_prophet(serie, passos_fora, mensal=True, ajuste=ajuste)
         except Exception as exc:
             print(f"{nome} {sigla} Prophet do teste falhou: {exc}", flush=True)
             prophet = anterior
@@ -191,7 +302,7 @@ def avaliar_mensal(caminho: Path, nome: str, passos_fora: int = 12) -> None:
             print(f"{nome} {sigla} SARIMA futuro falhou: {exc}", flush=True)
             futuro_classico = quadro[sigla].iloc[-12:].to_numpy()
         try:
-            futuro_prophet = prever_prophet(quadro[sigla], 12, mensal=True)
+            futuro_prophet = prever_prophet(quadro[sigla], 12, mensal=True, ajuste=ajuste)
         except Exception as exc:
             print(f"{nome} {sigla} Prophet futuro falhou: {exc}", flush=True)
             futuro_prophet = quadro[sigla].iloc[-12:].to_numpy()
@@ -217,9 +328,16 @@ def avaliar_anual() -> None:
         quadro = painel_anual(estados, dados["anos"])
         treino = quadro.iloc[:-3]
         real = quadro.iloc[-3:]
-        ordem, sazonal_ordem = escolher_ordem(treino["BR"], sazonal=False)
-        print(f"baixo peso {quebra}: {nome_ordem(ordem, sazonal_ordem, False)}", flush=True)
-        tft_teste, lstm_teste = neural_anual(treino, f"baixo_{quebra}")
+        salvo = carregar_otimizacao().get("baixo_peso", {}).get(quebra)
+        escolhida = ordem_salva(salvo)
+        if escolhida:
+            ordem, sazonal_ordem = escolhida
+            print(f"baixo peso {quebra}: usando a ordem já otimizada {nome_ordem(ordem, sazonal_ordem, False)}", flush=True)
+        else:
+            ordem, sazonal_ordem = escolher_ordem(treino["BR"], sazonal=False)
+            print(f"baixo peso {quebra}: {nome_ordem(ordem, sazonal_ordem, False)}", flush=True)
+        ajuste = (salvo or {}).get("prophet")
+        tft_teste, lstm_teste = neural_anual(treino, f"baixo_{quebra}", (salvo or {}).get("lstm"), (salvo or {}).get("tft"))
         for estado in estados:
             sigla = estado["sigla"]
             observado = real[sigla].to_numpy()
@@ -230,7 +348,7 @@ def avaliar_anual() -> None:
                 print(f"baixo {quebra} {sigla} ARIMA do teste falhou: {exc}", flush=True)
                 classico = anterior
             try:
-                prophet = prever_prophet(treino[sigla], 3, mensal=False)
+                prophet = prever_prophet(treino[sigla], 3, mensal=False, ajuste=ajuste)
             except Exception as exc:
                 print(f"baixo {quebra} {sigla} Prophet do teste falhou: {exc}", flush=True)
                 prophet = anterior
@@ -247,7 +365,7 @@ def avaliar_anual() -> None:
                 print(f"baixo {quebra} {sigla} ARIMA futuro falhou: {exc}", flush=True)
                 futuro_classico = np.full(10, float(quadro[sigla].iloc[-1]))
             try:
-                futuro_prophet = prever_prophet(quadro[sigla], 10, mensal=False)
+                futuro_prophet = prever_prophet(quadro[sigla], 10, mensal=False, ajuste=ajuste)
             except Exception as exc:
                 print(f"baixo {quebra} {sigla} Prophet futuro falhou: {exc}", flush=True)
                 futuro_prophet = np.full(10, float(quadro[sigla].iloc[-1]))

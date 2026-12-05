@@ -62,10 +62,10 @@ def montar_janelas(escalado: pd.DataFrame, t_inicial: int, t_final: int, janela:
 
 
 class LSTMInternacoes(nn.Module):
-    def __init__(self):
+    def __init__(self, hidden: int = 64):
         super().__init__()
-        self.lstm = nn.LSTM(input_size=3, hidden_size=64, batch_first=True)
-        self.variacao = nn.Linear(64 + 3, 1)
+        self.lstm = nn.LSTM(input_size=3, hidden_size=hidden, batch_first=True)
+        self.variacao = nn.Linear(hidden + 3, 1)
         nn.init.zeros_(self.variacao.weight)
         nn.init.zeros_(self.variacao.bias)
 
@@ -76,9 +76,9 @@ class LSTMInternacoes(nn.Module):
         return futuro[:, :, 0] + delta
 
 
-def treinar_lstm(passado, futuro, y, epocas=80, lote=128):
-    modelo = LSTMInternacoes()
-    otimizador = torch.optim.Adam(modelo.parameters(), lr=1e-3)
+def treinar_lstm(passado, futuro, y, epocas=80, lote=128, lr=1e-3, hidden=64):
+    modelo = LSTMInternacoes(hidden)
+    otimizador = torch.optim.Adam(modelo.parameters(), lr=lr)
     perda = nn.MSELoss()
     gerador = torch.Generator().manual_seed(SEMENTE)
     modelo.train()
@@ -105,13 +105,22 @@ def estender(fechada: pd.DataFrame, inicio_futuro: str = "2026-08-01") -> tuple[
     return pd.concat([fechada, lugar]), futuro
 
 
-def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = CORTE, janela: int = JANELA) -> pd.DataFrame:
+def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = CORTE, janela: int = JANELA, ajuste: dict | None = None) -> pd.DataFrame:
+    ajuste = ajuste or {}
+    torch.manual_seed(SEMENTE)
     treino = painel.loc[:corte]
     escala = EscalaSerie(treino)
     escalado = escala.aplicar(painel)
     inicio = len(treino)
     passado, futuro_x, y, _ = montar_janelas(escalado, janela, inicio - HORIZONTE, janela)
-    modelo = treinar_lstm(passado, futuro_x, y)
+    modelo = treinar_lstm(
+        passado,
+        futuro_x,
+        y,
+        epocas=int(ajuste.get("epocas", 80)),
+        lr=float(ajuste.get("lr", 1e-3)),
+        hidden=int(ajuste.get("hidden", 64)),
+    )
     p_teste, f_teste, _, series = montar_janelas(escalado, inicio, inicio, janela)
     with torch.no_grad():
         previsto = modelo(p_teste, f_teste).numpy()
@@ -121,7 +130,11 @@ def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = COR
     return quadro
 
 
-def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = CORTE, janela: int = JANELA) -> pd.DataFrame:
+def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = CORTE, janela: int = JANELA, ajuste: dict | None = None) -> pd.DataFrame:
+    ajuste = ajuste or {}
+    torch.manual_seed(SEMENTE)
+    hidden = int(ajuste.get("hidden", 32))
+    continuo = int(ajuste.get("hidden_continuous", min(16, hidden)))
     longo = painel.copy()
     longo.columns.name = "serie"
     longo = longo.stack().rename("internacoes").reset_index()
@@ -154,15 +167,15 @@ def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex, corte: str = CORT
     teste = TimeSeriesDataSet.from_dataset(treino, longo, predict=True, stop_randomization=True)
     modelo = TemporalFusionTransformer.from_dataset(
         treino,
-        learning_rate=1e-3,
-        hidden_size=32,
+        learning_rate=float(ajuste.get("lr", 1e-3)),
+        hidden_size=hidden,
         attention_head_size=1,
-        dropout=0.1,
-        hidden_continuous_size=16,
+        dropout=float(ajuste.get("dropout", 0.1)),
+        hidden_continuous_size=continuo,
         loss=QuantileLoss(),
     )
     Trainer(
-        max_epochs=25,
+        max_epochs=int(ajuste.get("epocas", 25)),
         accelerator="cpu",
         gradient_clip_val=0.1,
         enable_model_summary=False,
@@ -191,13 +204,15 @@ def prever(
     corte: str = CORTE,
     inicio_futuro: str = "2026-08-01",
     janela: int = JANELA,
+    ajuste_lstm: dict | None = None,
+    ajuste_tft: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     torch.manual_seed(SEMENTE)
     np.random.seed(SEMENTE)
     painel, futuro = estender(painel_fechado, inicio_futuro)
     print(f"{nome}: {painel_fechado.shape[1]} séries, memória de {janela} meses. Previsão {futuro.min():%Y-%m} a {futuro.max():%Y-%m}", flush=True)
-    lstm = prever_lstm(painel, futuro, corte, janela)
-    tft = prever_tft(painel, futuro, corte, janela)
+    lstm = prever_lstm(painel, futuro, corte, janela, ajuste_lstm)
+    tft = prever_tft(painel, futuro, corte, janela, ajuste_tft)
     pasta.mkdir(exist_ok=True)
     lstm.to_parquet(pasta / f"previsao_{nome}_lstm.parquet")
     tft.to_parquet(pasta / f"previsao_{nome}_tft.parquet")

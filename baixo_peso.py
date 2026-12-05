@@ -123,13 +123,22 @@ def montar_janelas(escalado: pd.DataFrame, t_inicial: int, t_final: int):
     )
 
 
-def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
+def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex, ajuste: dict | None = None) -> pd.DataFrame:
+    ajuste = ajuste or {}
+    torch.manual_seed(SEMENTE)
     treino = painel.loc[:CORTE]
     escala = EscalaSerie(treino)
     escalado = escala.aplicar(painel)
     inicio = len(treino)
     passado, futuro_x, y, _ = montar_janelas(escalado, JANELA, inicio - HORIZONTE)
-    modelo = treinar_lstm(passado, futuro_x, y)
+    modelo = treinar_lstm(
+        passado,
+        futuro_x,
+        y,
+        epocas=int(ajuste.get("epocas", 80)),
+        lr=float(ajuste.get("lr", 1e-3)),
+        hidden=int(ajuste.get("hidden", 64)),
+    )
     p_teste, f_teste, _, series = montar_janelas(escalado, inicio, inicio)
     with torch.no_grad():
         previsto = modelo(p_teste, f_teste).numpy()
@@ -139,7 +148,11 @@ def prever_lstm(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
     return quadro
 
 
-def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
+def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex, ajuste: dict | None = None) -> pd.DataFrame:
+    ajuste = ajuste or {}
+    torch.manual_seed(SEMENTE)
+    hidden = int(ajuste.get("hidden", 32))
+    continuo = int(ajuste.get("hidden_continuous", min(16, hidden)))
     longo = painel.copy()
     longo.columns.name = "serie"
     longo = longo.stack().rename("valor").reset_index()
@@ -168,15 +181,15 @@ def prever_tft(painel: pd.DataFrame, futuro: pd.DatetimeIndex) -> pd.DataFrame:
     teste = TimeSeriesDataSet.from_dataset(treino, longo, predict=True, stop_randomization=True)
     modelo = TemporalFusionTransformer.from_dataset(
         treino,
-        learning_rate=1e-3,
-        hidden_size=32,
+        learning_rate=float(ajuste.get("lr", 1e-3)),
+        hidden_size=hidden,
         attention_head_size=1,
-        dropout=0.1,
-        hidden_continuous_size=16,
+        dropout=float(ajuste.get("dropout", 0.1)),
+        hidden_continuous_size=continuo,
         loss=QuantileLoss(),
     )
     Trainer(
-        max_epochs=25,
+        max_epochs=int(ajuste.get("epocas", 25)),
         accelerator="cpu",
         gradient_clip_val=0.1,
         enable_model_summary=False,
