@@ -696,14 +696,14 @@ fetch("dados/previsao.json")
     estadoEl.innerHTML = ordenados.map((uf) => `<option value="${uf.sigla}">${uf.nome}</option>`).join("");
     estadoEl.value = "SP";
     desenhar();
-    return fetch("dados/quebras.json?v=7");
+    return fetch("dados/quebras.json?v=8");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {
     quebrasDados = dados;
     atualizarGrupo();
     desenhar();
-    return fetch("dados/custos.json?v=7");
+    return fetch("dados/custos.json?v=8");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {

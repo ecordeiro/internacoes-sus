@@ -695,7 +695,7 @@ vistaEl.addEventListener("change", desenhar);
 inicioEl.addEventListener("change", desenhar);
 cenarioEl.addEventListener("input", desenhar);
 
-fetch("dados/ans.json?v=12")
+fetch("dados/ans.json?v=13")
   .then((resposta) => {
     if (!resposta.ok) throw new Error("tabela ausente");
     return resposta.json();

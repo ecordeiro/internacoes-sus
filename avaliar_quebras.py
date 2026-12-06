@@ -18,12 +18,18 @@ import pandas as pd
 
 from avaliar_previsao import (
     CACHE,
+    PADRAO_LSTM,
+    PADRAO_TFT,
+    carregar_otimizacao,
     escolher_ordem,
     erro_medio,
     melhor_de,
     nome_ordem,
+    ordem_salva,
     prever_prophet,
     prever_sarima,
+    rede_igual,
+    sufixo_rede,
 )
 
 PASSOS = 12
@@ -52,6 +58,30 @@ def seguro(calcular, reserva: np.ndarray) -> np.ndarray:
     except Exception as exc:
         print(f"    uso a repetição do ano anterior ({exc})", flush=True)
         return reserva
+
+
+def configuracao(nome: str) -> dict:
+    salvo = carregar_otimizacao().get("quebras") or {}
+    base, _, chave = nome.partition("_")
+    if base not in ("sus", "ans"):
+        return {}
+    return (salvo.get(base) or {}).get(chave) or {}
+
+
+def ordem_aplicada(nome: str, grupo: str, treino: pd.DataFrame) -> tuple:
+    bloco = ((configuracao(nome).get("grupos") or {}).get(grupo)) or {}
+    salva = ordem_salva(bloco)
+    if salva:
+        print(f"  {grupo}: {nome_ordem(*salva, True)}, da busca", flush=True)
+        return salva
+    ordem = ordem_do_grupo(treino)
+    print(f"  {grupo}: {nome_ordem(*ordem, True)}", flush=True)
+    return ordem
+
+
+def prophet_do_grupo(nome: str, grupo: str, base: dict) -> dict:
+    bloco = ((configuracao(nome).get("grupos") or {}).get(grupo)) or {}
+    return bloco.get("prophet") or base
 
 
 def ordem_do_grupo(treino: pd.DataFrame) -> tuple:
@@ -84,11 +114,17 @@ def ler_holdout(destino: Path) -> pd.DataFrame:
     return quadro
 
 
-def holdout_redes(treino: pd.DataFrame, nome: str, janela: int) -> tuple[pd.DataFrame | None, pd.DataFrame | None] | None:
+def holdout_redes(
+    treino: pd.DataFrame,
+    nome: str,
+    janela: int,
+    ajuste_lstm: dict | None = None,
+    ajuste_tft: dict | None = None,
+) -> tuple[pd.DataFrame | None, pd.DataFrame | None] | None:
     from modelos_serie import estender, prever_lstm, prever_tft
 
-    destino_lstm = CACHE / f"holdout_{nome}_lstm.parquet"
-    destino_tft = CACHE / f"holdout_{nome}_tft.parquet"
+    destino_lstm = CACHE / f"holdout_{nome}_lstm{sufixo_rede(ajuste_lstm, PADRAO_LSTM)}.parquet"
+    destino_tft = CACHE / f"holdout_{nome}_tft{sufixo_rede(ajuste_tft, PADRAO_TFT)}.parquet"
     if destino_lstm.exists() and destino_tft.exists():
         print(f"{nome}: reusando o teste neural", flush=True)
         return ler_holdout(destino_tft), ler_holdout(destino_lstm)
@@ -105,7 +141,7 @@ def holdout_redes(treino: pd.DataFrame, nome: str, janela: int) -> tuple[pd.Data
             lstm = ler_holdout(destino_lstm)
         else:
             print(f"{nome}: treinando LSTM, {treino.shape[1]} séries", flush=True)
-            lstm = prever_lstm(painel, futuro, corte, janela)
+            lstm = prever_lstm(painel, futuro, corte, janela, ajuste_lstm)
             lstm.to_parquet(destino_lstm)
     except Exception as exc:
         print(f"{nome}: LSTM não entrou no erro ({exc})", flush=True)
@@ -114,7 +150,7 @@ def holdout_redes(treino: pd.DataFrame, nome: str, janela: int) -> tuple[pd.Data
             tft = ler_holdout(destino_tft)
         else:
             print(f"{nome}: treinando TFT, {treino.shape[1]} séries", flush=True)
-            tft = prever_tft(painel, futuro, corte, janela)
+            tft = prever_tft(painel, futuro, corte, janela, ajuste_tft)
             tft.to_parquet(destino_tft)
     except Exception as exc:
         print(f"{nome}: TFT não entrou no erro ({exc})", flush=True)
@@ -128,16 +164,16 @@ def avaliar_quadro(quadro: pd.DataFrame, grupos: dict[str, list[str]], base_prop
     real = quadro.iloc[-PASSOS:]
     ordens = {}
     for grupo, colunas in grupos.items():
-        ordens[grupo] = ordem_do_grupo(treino[colunas])
-        print(f"  {grupo}: {nome_ordem(*ordens[grupo], True)}", flush=True)
-    redes = holdout_redes(treino, nome, janela)
+        ordens[grupo] = ordem_aplicada(nome, grupo, treino[colunas])
+    rede = configuracao(nome)
+    redes = holdout_redes(treino, nome, janela, rede.get("lstm"), rede.get("tft"))
     resultado = {}
     for coluna in quadro.columns:
         grupo = next(nome_grupo for nome_grupo, colunas in grupos.items() if coluna in colunas)
         ordem, sazonal = ordens[grupo]
         observado = real[coluna].to_numpy()
         anterior = treino[coluna].iloc[-PASSOS:].to_numpy()
-        prophet_ajuste = ajuste_da_serie(base_prophet, treino[coluna])
+        prophet_ajuste = ajuste_da_serie(prophet_do_grupo(nome, grupo, base_prophet), treino[coluna])
         classico = seguro(lambda: prever_sarima(treino[coluna], PASSOS, ordem, sazonal), anterior)
         prophet = seguro(lambda: prever_prophet(treino[coluna], PASSOS, True, prophet_ajuste), anterior)
         futuro_classico = seguro(lambda: prever_sarima(quadro[coluna], PASSOS, ordem, sazonal), quadro[coluna].iloc[-PASSOS:].to_numpy())
@@ -337,6 +373,144 @@ def completar_lstm_curto() -> None:
             print(f"  {uf} {nome} melhor {serie[f'{nome}_melhor']} erro {erros[serie[f'{nome}_melhor']]}", flush=True)
     if mudou:
         gravar_json(caminho, dados)
+
+
+def inicio_publicado(horizonte: str) -> str:
+    return horizonte if len(horizonte) > 7 else f"{horizonte}-01"
+
+
+def retreinar_linha(quadro: pd.DataFrame, janela: int, inicio: str, ajuste_lstm: dict | None, ajuste_tft: dict | None, casas: int, gravar) -> None:
+    from modelos_serie import estender, prever_lstm, prever_tft
+
+    mudou_lstm = bool(ajuste_lstm) and not rede_igual(ajuste_lstm, PADRAO_LSTM)
+    mudou_tft = bool(ajuste_tft) and not rede_igual(ajuste_tft, PADRAO_TFT)
+    if not mudou_lstm and not mudou_tft:
+        return
+    corte = quadro.index[-1].strftime("%Y-%m-%d")
+    painel, futuro = estender(quadro, inicio)
+    if mudou_lstm:
+        print(f"LSTM da linha publicada {ajuste_lstm}", flush=True)
+        previsto = prever_lstm(painel, futuro, corte, janela, ajuste_lstm)
+        for coluna in previsto.columns:
+            gravar(coluna, "lstm", numeros(previsto[coluna].iloc[:PASSOS], casas))
+    if mudou_tft:
+        print(f"TFT da linha publicada {ajuste_tft}", flush=True)
+        previsto = prever_tft(painel, futuro, corte, janela, ajuste_tft)
+        for coluna in previsto.columns:
+            gravar(coluna, "tft", numeros(previsto[coluna].iloc[:PASSOS], casas))
+
+
+def atualizar_redes_quebras() -> None:
+    salvo = carregar_otimizacao().get("quebras") or {}
+    sus = json.loads(Path("docs/dados/quebras.json").read_text(encoding="utf-8"))
+    mudou = False
+    for quebra, bloco in sus["quebras"].items():
+        rede = ((salvo.get("sus") or {}).get(quebra)) or {}
+        colunas = {}
+        for uf, grupos_uf in bloco["series"].items():
+            for grupo in bloco["grupos"]:
+                colunas[f"{uf}|{grupo}"] = grupos_uf[grupo]["observado"]
+
+        def gravar(coluna, chave, valores, bloco=bloco):
+            uf, grupo = coluna.split("|", 1)
+            bloco["series"][uf][grupo][chave] = valores
+
+        antes = json.dumps(bloco["series"])
+        retreinar_linha(painel_colunas(colunas, sus["meses"]), 24, inicio_publicado(sus["horizonte"][0]), rede.get("lstm"), rede.get("tft"), 0, gravar)
+        mudou = mudou or json.dumps(bloco["series"]) != antes
+    if mudou:
+        gravar_json(Path("docs/dados/quebras.json"), sus)
+
+    custos = json.loads(Path("docs/dados/custos.json").read_text(encoding="utf-8"))
+    mudou = False
+    for nome, casas in (("valor", 0), ("ticket", 2)):
+        rede = ((salvo.get("sus") or {}).get(nome)) or {}
+        colunas = {uf: serie["observado"] for uf, serie in custos["series"][nome].items()}
+
+        def gravar_custo(coluna, chave, valores, nome=nome):
+            custos["series"][nome][coluna][chave] = valores
+
+        antes = json.dumps(custos["series"][nome])
+        retreinar_linha(painel_colunas(colunas, custos["meses"]), 24, inicio_publicado(custos["horizonte"][0]), rede.get("lstm"), rede.get("tft"), casas, gravar_custo)
+        mudou = mudou or json.dumps(custos["series"][nome]) != antes
+    if mudou:
+        gravar_json(Path("docs/dados/custos.json"), custos)
+
+    ans = json.loads(Path("docs/dados/ans.json").read_text(encoding="utf-8"))
+    mudou = False
+    for quebra, bloco in ans["quebras"].items():
+        rede = ((salvo.get("ans") or {}).get(quebra)) or {}
+        colunas = {}
+        for uf, grupos_uf in bloco["series"].items():
+            for grupo in bloco["grupos"]:
+                colunas[f"{uf}|{grupo}"] = grupos_uf[grupo]["observado"]
+
+        def gravar_ans(coluna, chave, valores, bloco=bloco):
+            uf, grupo = coluna.split("|", 1)
+            bloco["series"][uf][grupo][chave] = valores
+
+        antes = json.dumps(bloco["series"])
+        retreinar_linha(painel_colunas(colunas, ans["meses"]), 24, inicio_publicado(ans["horizonte"][0]), rede.get("lstm"), rede.get("tft"), 0, gravar_ans)
+        mudou = mudou or json.dumps(bloco["series"]) != antes
+    valor = ans["valor"]
+    for nome, casas in (("valor", 0), ("ticket", 2)):
+        rede = ((salvo.get("ans") or {}).get(nome)) or {}
+        colunas = {uf: serie[nome] for uf, serie in valor["series"].items()}
+
+        def gravar_valor(coluna, chave, valores, nome=nome):
+            valor["series"][coluna][f"{nome}_{chave}"] = valores
+
+        antes = json.dumps(valor["series"])
+        retreinar_linha(painel_colunas(colunas, valor["meses"]), 12, inicio_publicado(ans["horizonte"][0]), rede.get("lstm"), rede.get("tft"), casas, gravar_valor)
+        mudou = mudou or json.dumps(valor["series"]) != antes
+    if mudou:
+        gravar_json(Path("docs/dados/ans.json"), ans)
+
+
+def limpar_avaliacao_quebras() -> None:
+    chaves = ("sarima", "prophet", "erro", "melhor", "ticket_sarima", "ticket_prophet", "ticket_erro", "ticket_melhor")
+    sus = json.loads(Path("docs/dados/quebras.json").read_text(encoding="utf-8"))
+    for bloco in sus["quebras"].values():
+        bloco.pop("avaliacao", None)
+        for grupos in bloco["series"].values():
+            for serie in grupos.values():
+                for chave in chaves:
+                    serie.pop(chave, None)
+    gravar_json(Path("docs/dados/quebras.json"), sus)
+
+    custos = json.loads(Path("docs/dados/custos.json").read_text(encoding="utf-8"))
+    custos["avaliacao"] = {}
+    for nome in ("valor", "ticket"):
+        for serie in custos["series"][nome].values():
+            for chave in ("sarima", "prophet", "erro", "melhor"):
+                serie.pop(chave, None)
+    gravar_json(Path("docs/dados/custos.json"), custos)
+
+    ans = json.loads(Path("docs/dados/ans.json").read_text(encoding="utf-8"))
+    for bloco in ans["quebras"].values():
+        bloco.pop("avaliacao", None)
+        bloco.pop("avaliacao_ticket", None)
+        for grupos in bloco["series"].values():
+            for serie in grupos.values():
+                for chave in chaves:
+                    serie.pop(chave, None)
+    ans["valor"]["avaliacao"] = {}
+    for serie in ans["valor"]["series"].values():
+        for nome in ("valor", "ticket"):
+            for sufixo in ("sarima", "prophet", "erro", "melhor"):
+                serie.pop(f"{nome}_{sufixo}", None)
+    gravar_json(Path("docs/dados/ans.json"), ans)
+
+
+def aplicar_otimizacao_quebras() -> None:
+    if not (carregar_otimizacao().get("quebras")):
+        print("Não há busca de quebras em dados/otimizacao.json. Rode a célula da busca antes.", flush=True)
+        return
+    atualizar_redes_quebras()
+    limpar_avaliacao_quebras()
+    avaliar_sus()
+    avaliar_ans()
+    completar_lstm_curto()
 
 
 def main() -> None:

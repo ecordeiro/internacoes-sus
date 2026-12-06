@@ -246,5 +246,2113 @@
       "dropout": 0.3
     },
     "mae_validacao_tft": 38792
+  },
+  "quebras": {
+    "sus": {
+      "sexo": {
+        "grupos": {
+          "Feminino": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 19662,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 11617,
+            "formato": "reta"
+          },
+          "Masculino": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 19502,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 8471,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 64137,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.3
+        },
+        "mae_validacao_tft": 43373
+      },
+      "carater": {
+        "grupos": {
+          "Urgência": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 14508,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 12339,
+            "formato": "reta"
+          },
+          "Eletiva": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 31562,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 13038,
+            "formato": "reta"
+          },
+          "Acidente ou lesão": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 138,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 173,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 116939,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.3
+        },
+        "mae_validacao_tft": 63394
+      },
+      "diagnostico": {
+        "grupos": {
+          "O800 parto normal": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 2300,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 1299,
+            "formato": "reta"
+          },
+          "J189 pneumonia": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 1990,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 3122,
+            "formato": "reta"
+          },
+          "N390 infecção urinária": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 384,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 257,
+            "formato": "reta"
+          },
+          "I64 AVC": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 310,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 375,
+            "formato": "reta"
+          },
+          "O829 cesariana": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 151,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 438,
+            "formato": "reta"
+          },
+          "I500 insuficiência cardíaca": {
+            "ordem": [
+              1,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 160,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 106,
+            "formato": "reta"
+          },
+          "O809 parto normal": {
+            "ordem": [
+              1,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 473,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 255,
+            "formato": "reta"
+          },
+          "I509 insuficiência cardíaca": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 113,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 333,
+            "formato": "reta"
+          },
+          "Z302 esterilização": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 3344,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 2345,
+            "formato": "reta"
+          },
+          "I200 angina instável": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 231,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 296,
+            "formato": "reta"
+          },
+          "A419 septicemia": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 223,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 429,
+            "formato": "reta"
+          },
+          "J159 pneumonia bacteriana": {
+            "ordem": [
+              1,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 554,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 658,
+            "formato": "reta"
+          },
+          "I219 infarto": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 225,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 276,
+            "formato": "reta"
+          },
+          "B342 coronavírus": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 222,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 303,
+            "formato": "reta"
+          },
+          "K409 hérnia inguinal": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 1417,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 618,
+            "formato": "reta"
+          },
+          "Demais diagnósticos": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 36501,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 15225,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 128860,
+        "tft": {
+          "hidden": 16,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 74141
+      },
+      "obito": {
+        "grupos": {
+          "Óbito": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 1492,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 1602,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 2237,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 2095
+      },
+      "uti": {
+        "grupos": {
+          "Com UTI": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 1513,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 1375,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 7048,
+        "tft": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 30,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 6980
+      },
+      "valor": {
+        "grupos": {
+          "valor": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 52543610,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 124762999,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 128,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 146621262,
+        "tft": {
+          "hidden": 16,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 153146157
+      },
+      "ticket": {
+        "grupos": {
+          "ticket": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 798,
+            "validacao": {
+              "de": "2024-08",
+              "ate": "2025-07"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 688,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 837,
+        "tft": {
+          "hidden": 16,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 1374
+      }
+    },
+    "ans": {
+      "sexo": {
+        "grupos": {
+          "Feminino": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 13582,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 20008,
+            "formato": "reta"
+          },
+          "Masculino": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 11373,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 10565,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 74677,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.3
+        },
+        "mae_validacao_tft": 32415
+      },
+      "carater": {
+        "grupos": {
+          "Urgência": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 16412,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 8168,
+            "formato": "reta"
+          },
+          "Eletiva": {
+            "ordem": [
+              1,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 17076,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 20602,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 139913,
+        "tft": {
+          "hidden": 16,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 72683
+      },
+      "diagnostico": {
+        "grupos": {
+          "I839 varizes": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 311,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 267,
+            "formato": "reta"
+          },
+          "O800 parto normal": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 82,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 79,
+            "formato": "reta"
+          },
+          "O820 cesárea eletiva": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 152,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 135,
+            "formato": "reta"
+          },
+          "O829 cesárea": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 563,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 446,
+            "formato": "reta"
+          },
+          "N201 cálculo no ureter": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 163,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 166,
+            "formato": "reta"
+          },
+          "N390 infecção urinária": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 227,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 275,
+            "formato": "reta"
+          },
+          "J342 desvio de septo": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 193,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 166,
+            "formato": "reta"
+          },
+          "N200 cálculo no rim": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 146,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 121,
+            "formato": "reta"
+          },
+          "Z00 exame geral": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 218,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 287,
+            "formato": "reta"
+          },
+          "R068 outra alteração da respiração": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 36,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 35,
+            "formato": "reta"
+          },
+          "O82 cesárea": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 584,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 895,
+            "formato": "reta"
+          },
+          "Z000 exame geral": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 1874,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 2045,
+            "formato": "reta"
+          },
+          "R68 outros sintomas": {
+            "ordem": [
+              1,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 116,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 112,
+            "formato": "reta"
+          },
+          "A90 dengue": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 5504,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 5294,
+            "formato": "reta"
+          },
+          "J353 amígdalas e adenoides": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 167,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 513,
+            "formato": "reta"
+          },
+          "Demais diagnósticos": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 15165,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 12211,
+            "formato": "reta"
+          },
+          "Sem diagnóstico": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 13745,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 19523,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 134228,
+        "tft": {
+          "hidden": 16,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 79942
+      },
+      "obito": {
+        "grupos": {
+          "Óbito": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 360,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 594,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 461,
+        "tft": {
+          "hidden": 64,
+          "lr": 0.0003,
+          "epocas": 30,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 658
+      },
+      "uti": {
+        "grupos": {
+          "Com UTI": {
+            "ordem": [
+              0,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 1564,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 1.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 1007,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 2159,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 3064
+      },
+      "modalidade": {
+        "grupos": {
+          "Cooperativa médica": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 7592,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 5856,
+            "formato": "reta"
+          },
+          "Medicina de grupo": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 10952,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 19670,
+            "formato": "reta"
+          },
+          "Seguradora": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 4869,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 6538,
+            "formato": "reta"
+          },
+          "Autogestão": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              1,
+              12
+            ],
+            "mae_validacao_sarima": 8759,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 6353,
+            "formato": "reta"
+          },
+          "Demais": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 576,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 806,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 137424,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.3
+        },
+        "mae_validacao_tft": 69883
+      },
+      "modalidade_ticket": {
+        "grupos": {
+          "Cooperativa médica": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 130402,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 6456,
+            "formato": "reta"
+          },
+          "Medicina de grupo": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 98207,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 15124,
+            "formato": "reta"
+          },
+          "Seguradora": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 161550,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 26797,
+            "formato": "reta"
+          },
+          "Autogestão": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 143139,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 35315,
+            "formato": "reta"
+          },
+          "Demais": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 97299,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 71095,
+            "formato": "reta"
+          }
+        }
+      },
+      "porte": {
+        "grupos": {
+          "Grande": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 18509,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 17170,
+            "formato": "reta"
+          },
+          "Média": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              1,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 8878,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 2949,
+            "formato": "reta"
+          },
+          "Pequena": {
+            "ordem": [
+              1,
+              1,
+              1
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 3949,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 10.0,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 5390,
+            "formato": "reta"
+          }
+        },
+        "lstm": {
+          "hidden": 64,
+          "lr": 0.001,
+          "epocas": 80
+        },
+        "mae_validacao_lstm": 262357,
+        "tft": {
+          "hidden": 32,
+          "lr": 0.001,
+          "epocas": 25,
+          "dropout": 0.1
+        },
+        "mae_validacao_tft": 198318
+      },
+      "porte_ticket": {
+        "grupos": {
+          "Grande": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 156399,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.5,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 22536,
+            "formato": "reta"
+          },
+          "Média": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 153779,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.05,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "multiplicative",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 43343,
+            "formato": "reta"
+          },
+          "Pequena": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 66754,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 12331,
+            "formato": "reta"
+          }
+        }
+      },
+      "valor": {
+        "grupos": {
+          "valor": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 2971144453,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.2,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 256567859,
+            "formato": "reta"
+          }
+        }
+      },
+      "ticket": {
+        "grupos": {
+          "ticket": {
+            "ordem": [
+              0,
+              1,
+              0
+            ],
+            "sazonal": [
+              0,
+              1,
+              0,
+              12
+            ],
+            "mae_validacao_sarima": 127865,
+            "validacao": {
+              "de": "2024-01",
+              "ate": "2024-12"
+            },
+            "prophet": {
+              "growth": "linear",
+              "changepoint_prior_scale": 0.01,
+              "seasonality_prior_scale": 0.1,
+              "seasonality_mode": "additive",
+              "n_changepoints": 25,
+              "changepoint_range": 0.8
+            },
+            "mae_validacao_prophet": 13773,
+            "formato": "reta"
+          }
+        }
+      }
+    }
   }
 }
