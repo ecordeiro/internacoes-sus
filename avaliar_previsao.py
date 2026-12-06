@@ -134,6 +134,13 @@ def erro_medio(previsto, real) -> int:
     return int(round(float(np.mean(np.abs(np.asarray(previsto, dtype=float) - np.asarray(real, dtype=float))))))
 
 
+def raiz_erro(previsto, real) -> int:
+    diferenca = np.asarray(previsto, dtype=float) - np.asarray(real, dtype=float)
+    if diferenca.size == 0 or not np.all(np.isfinite(diferenca)):
+        raise ValueError("RMSE sem previsão finita")
+    return int(round(float(np.sqrt(np.mean(np.square(diferenca))))))
+
+
 def melhor_de(erros: dict[str, int]) -> str:
     return min(erros, key=lambda nome: (erros[nome], PRIORIDADE.index(nome)))
 
@@ -289,13 +296,15 @@ def avaliar_mensal(caminho: Path, nome: str, passos_fora: int = 12) -> None:
         except Exception as exc:
             print(f"{nome} {sigla} Prophet do teste falhou: {exc}", flush=True)
             prophet = anterior
-        erros = {
-            "ano_anterior": erro_medio(anterior, observado),
-            "sarima": erro_medio(classico, observado),
-            "prophet": erro_medio(prophet, observado),
-            "lstm": erro_medio(lstm_teste[sigla].iloc[:passos_fora], observado),
-            "tft": erro_medio(tft_teste[sigla].iloc[:passos_fora], observado),
+        pares = {
+            "ano_anterior": anterior,
+            "sarima": classico,
+            "prophet": prophet,
+            "lstm": lstm_teste[sigla].iloc[:passos_fora],
+            "tft": tft_teste[sigla].iloc[:passos_fora],
         }
+        erros = {nome: erro_medio(previsto, observado) for nome, previsto in pares.items()}
+        rmses = {nome: raiz_erro(previsto, observado) for nome, previsto in pares.items()}
         try:
             futuro_classico = prever_sarima(quadro[sigla], 12, ordem, sazonal_ordem)
         except Exception as exc:
@@ -309,6 +318,7 @@ def avaliar_mensal(caminho: Path, nome: str, passos_fora: int = 12) -> None:
         estado["sarima"] = inteiros(futuro_classico)
         estado["prophet"] = inteiros(futuro_prophet)
         estado["erro"] = erros
+        estado["rmse"] = rmses
         estado["melhor"] = melhor_de(erros)
         print(f"{nome} {sigla} melhor {estado['melhor']} erro {erros[estado['melhor']]}", flush=True)
     dados["avaliacao"] = {
@@ -352,13 +362,15 @@ def avaliar_anual() -> None:
             except Exception as exc:
                 print(f"baixo {quebra} {sigla} Prophet do teste falhou: {exc}", flush=True)
                 prophet = anterior
-            erros = {
-                "ano_anterior": erro_medio(anterior, observado),
-                "sarima": erro_medio(classico, observado),
-                "prophet": erro_medio(prophet, observado),
-                "lstm": erro_medio(lstm_teste[sigla].iloc[:3], observado),
-                "tft": erro_medio(tft_teste[sigla].iloc[:3], observado),
+            pares = {
+                "ano_anterior": anterior,
+                "sarima": classico,
+                "prophet": prophet,
+                "lstm": lstm_teste[sigla].iloc[:3],
+                "tft": tft_teste[sigla].iloc[:3],
             }
+            erros = {nome: erro_medio(previsto, observado) for nome, previsto in pares.items()}
+            rmses = {nome: raiz_erro(previsto, observado) for nome, previsto in pares.items()}
             try:
                 futuro_classico = prever_sarima(quadro[sigla], 10, ordem, sazonal_ordem)
             except Exception as exc:
@@ -372,6 +384,7 @@ def avaliar_anual() -> None:
             estado["sarima"] = inteiros(futuro_classico)
             estado["prophet"] = inteiros(futuro_prophet)
             estado["erro"] = erros
+            estado["rmse"] = rmses
             estado["melhor"] = melhor_de(erros)
             print(f"baixo {quebra} {sigla} melhor {estado['melhor']} erro {erros[estado['melhor']]}", flush=True)
         dados["avaliacao"][quebra] = {

@@ -23,6 +23,7 @@ from avaliar_previsao import (
     carregar_otimizacao,
     escolher_ordem,
     erro_medio,
+    raiz_erro,
     melhor_de,
     nome_ordem,
     ordem_salva,
@@ -178,21 +179,20 @@ def avaliar_quadro(quadro: pd.DataFrame, grupos: dict[str, list[str]], base_prop
         prophet = seguro(lambda: prever_prophet(treino[coluna], PASSOS, True, prophet_ajuste), anterior)
         futuro_classico = seguro(lambda: prever_sarima(quadro[coluna], PASSOS, ordem, sazonal), quadro[coluna].iloc[-PASSOS:].to_numpy())
         futuro_prophet = seguro(lambda: prever_prophet(quadro[coluna], PASSOS, True, prophet_ajuste), quadro[coluna].iloc[-PASSOS:].to_numpy())
-        erros = {
-            "ano_anterior": erro_medio(anterior, observado),
-            "sarima": erro_medio(classico, observado),
-            "prophet": erro_medio(prophet, observado),
-        }
+        pares = {"ano_anterior": anterior, "sarima": classico, "prophet": prophet}
         if redes is not None:
             tft, lstm = redes
             if tft is not None and coluna in tft.columns:
-                erros["tft"] = erro_medio(tft[coluna].iloc[:PASSOS], observado)
+                pares["tft"] = tft[coluna].iloc[:PASSOS]
             if lstm is not None and coluna in lstm.columns:
-                erros["lstm"] = erro_medio(lstm[coluna].iloc[:PASSOS], observado)
+                pares["lstm"] = lstm[coluna].iloc[:PASSOS]
+        erros = {chave: erro_medio(previsto, observado) for chave, previsto in pares.items()}
+        rmses = {chave: raiz_erro(previsto, observado) for chave, previsto in pares.items()}
         resultado[coluna] = {
             "sarima": numeros(futuro_classico, casas),
             "prophet": numeros(futuro_prophet, casas),
             "erro": erros,
+            "rmse": rmses,
             "melhor": melhor_de(erros),
         }
         print(f"  {coluna} melhor {resultado[coluna]['melhor']} erro {erros[resultado[coluna]['melhor']]}", flush=True)
@@ -305,6 +305,7 @@ def avaliar_ans() -> None:
             serie[f"{nome}_sarima"] = previsao["sarima"]
             serie[f"{nome}_prophet"] = previsao["prophet"]
             serie[f"{nome}_erro"] = previsao["erro"]
+            serie[f"{nome}_rmse"] = previsao["rmse"]
             serie[f"{nome}_melhor"] = previsao["melhor"]
         valor["avaliacao"][nome] = {
             "de": valor["meses"][-PASSOS],
@@ -341,6 +342,7 @@ def avaliar_ticket_operadora(bloco: dict, dados: dict, prophet: dict, quebra: st
         serie["ticket_sarima"] = previsao["sarima"]
         serie["ticket_prophet"] = previsao["prophet"]
         serie["ticket_erro"] = previsao["erro"]
+        serie["ticket_rmse"] = previsao["rmse"]
         serie["ticket_melhor"] = previsao["melhor"]
     bloco["avaliacao_ticket"] = {
         "de": meses[-PASSOS],
@@ -368,6 +370,8 @@ def completar_lstm_curto() -> None:
                 continue
             real = np.asarray(serie[nome][-PASSOS:], dtype=float)
             erros["lstm"] = erro_medio(previsto[uf].iloc[:PASSOS], real)
+            rmses = serie.setdefault(f"{nome}_rmse", {})
+            rmses["lstm"] = raiz_erro(previsto[uf].iloc[:PASSOS], real)
             serie[f"{nome}_melhor"] = melhor_de(erros)
             mudou = True
             print(f"  {uf} {nome} melhor {serie[f'{nome}_melhor']} erro {erros[serie[f'{nome}_melhor']]}", flush=True)
@@ -468,7 +472,7 @@ def atualizar_redes_quebras() -> None:
 
 
 def limpar_avaliacao_quebras() -> None:
-    chaves = ("sarima", "prophet", "erro", "melhor", "ticket_sarima", "ticket_prophet", "ticket_erro", "ticket_melhor")
+    chaves = ("sarima", "prophet", "erro", "rmse", "melhor", "ticket_sarima", "ticket_prophet", "ticket_erro", "ticket_rmse", "ticket_melhor")
     sus = json.loads(Path("docs/dados/quebras.json").read_text(encoding="utf-8"))
     for bloco in sus["quebras"].values():
         bloco.pop("avaliacao", None)
@@ -482,7 +486,7 @@ def limpar_avaliacao_quebras() -> None:
     custos["avaliacao"] = {}
     for nome in ("valor", "ticket"):
         for serie in custos["series"][nome].values():
-            for chave in ("sarima", "prophet", "erro", "melhor"):
+            for chave in ("sarima", "prophet", "erro", "rmse", "melhor"):
                 serie.pop(chave, None)
     gravar_json(Path("docs/dados/custos.json"), custos)
 
@@ -497,7 +501,7 @@ def limpar_avaliacao_quebras() -> None:
     ans["valor"]["avaliacao"] = {}
     for serie in ans["valor"]["series"].values():
         for nome in ("valor", "ticket"):
-            for sufixo in ("sarima", "prophet", "erro", "melhor"):
+            for sufixo in ("sarima", "prophet", "erro", "rmse", "melhor"):
                 serie.pop(f"{nome}_{sufixo}", None)
     gravar_json(Path("docs/dados/ans.json"), ans)
 

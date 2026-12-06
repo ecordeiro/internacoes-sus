@@ -81,13 +81,13 @@
     </p>
     <p>
       A série anual vai de 2000 a 2024. A previsão cobre 2025 a 2034. O LSTM parte do último ano observado e soma uma correção. O TFT usa os cinco anos anteriores e o número do ano.
-      Como são 25 anos para um horizonte de 10, a memória cabe em 5. O ano entra no lugar do calendário mensal, que nessa série não existe. O erro é a média absoluta de 2022 a 2024, com esses anos fora do treino. ARIMA e Prophet entram junto com o LSTM, o TFT e a repetição do último ano. A linha forte é a de menor erro. São contas desta página, não projeção oficial do Ministério da Saúde.
+      Como são 25 anos para um horizonte de 10, a memória cabe em 5. O ano entra no lugar do calendário mensal, que nessa série não existe. O erro é a média absoluta de 2022 a 2024, com esses anos fora do treino. O RMSE do mesmo teste aparece entre parênteses. ARIMA e Prophet entram junto com o LSTM, o TFT e a repetição do último ano. A linha forte é a de menor erro médio. São contas desta página, não projeção oficial do Ministério da Saúde.
     </p>
     <p>
       Em 2011 o SINASC mudou o registro da idade gestacional. Nascimentos passam de um grupo para outro, e as séries de pré-termo, a termo e pós-termo mudam de nível. A série total não depende dessa classificação.
       A simulação só multiplica a previsão desenhada. Ela não entra na leitura nem na tabela.
     </p>
   </footer>
-  <script src="baixo-peso.js?v=4"></script>
+  <script src="baixo-peso.js?v=5"></script>
 </body>
 </html>

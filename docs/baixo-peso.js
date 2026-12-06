@@ -167,16 +167,23 @@ function escreverTabela(estado) {
   const avaliacao = dados.avaliacao ? dados.avaliacao[quebraAtual] : null;
   const fim = prevista[prevista.length - 1];
   const mediaPrevista = media(prevista);
+  const comRaiz = (nome, valor) => {
+    const raiz = estado.rmse && estado.rmse[nome] != null ? ` (RMSE ${inteiro(estado.rmse[nome])})` : "";
+    return `${nomesErro[nome]} ${inteiro(valor)}${raiz}`;
+  };
   const outros = estado.erro
-    ? Object.entries(estado.erro).filter(([nome]) => nome !== estado.melhor).map(([nome, valor]) => `${nomesErro[nome]} ${inteiro(valor)}`).join(", ")
+    ? Object.entries(estado.erro).filter(([nome]) => nome !== estado.melhor).map(([nome, valor]) => comRaiz(nome, valor)).join(", ")
     : "";
+  const vencedor = estado.rmse && estado.rmse[estado.melhor] != null
+    ? `${inteiro(estado.erro[estado.melhor])} (RMSE ${inteiro(estado.rmse[estado.melhor])})`
+    : inteiro(estado.erro[estado.melhor]);
   const erro = estado.erro && avaliacao
-    ? ` De ${avaliacao.de} a ${avaliacao.ate}, fora do treino, o menor erro médio foi ${inteiro(estado.erro[estado.melhor])} nascidos vivos por ano. Os outros: ${outros}. ${avaliacao.ordem}.`
+    ? ` De ${avaliacao.de} a ${avaliacao.ate}, fora do treino, o menor erro médio foi ${vencedor} nascidos vivos por ano. Os outros: ${outros}. ${avaliacao.ordem}.`
     : "";
   leitura.textContent = `${estado.nome}. Em 2024, ${inteiro(ultimo)} nascidos vivos com baixo peso. A média de 2000 a 2024 é ${inteiro(base)}. ${rotulos[estado.melhor || "tft"]} tem a linha forte e termina 2034 em ${inteiro(fim)} (${delta(fim - ultimo)} contra 2024). A média de 2025 a 2034 fica em ${inteiro(mediaPrevista)}.${erro}`;
 }
 
-fetch("dados/baixo_peso.json")
+fetch("dados/baixo_peso.json?v=5")
   .then((resposta) => {
     if (!resposta.ok) throw new Error("tabela ausente");
     return resposta.json();

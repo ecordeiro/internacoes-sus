@@ -118,6 +118,7 @@ function serieAtual() {
         sarima: bloco[`${quebraAtual}_sarima`] || null,
         prophet: bloco[`${quebraAtual}_prophet`] || null,
         erro: bloco[`${quebraAtual}_erro`] || null,
+        rmse: bloco[`${quebraAtual}_rmse`] || null,
         melhor: bloco[`${quebraAtual}_melhor`] || null,
       },
     };
@@ -151,6 +152,7 @@ function serieAtual() {
         sarima: serie.ticket_sarima || null,
         prophet: serie.ticket_prophet || null,
         erro: serie.ticket_erro || null,
+        rmse: serie.ticket_rmse || null,
         melhor: serie.ticket_melhor || null,
       },
     };
@@ -516,9 +518,13 @@ function escreverErroSerie() {
   const atual = avaliacaoDaAba();
   if (!atual || !atual.serie.erro || !atual.serie.melhor) return;
   const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+  const comRaiz = (nome, valor) => {
+    const raiz = atual.serie.rmse && atual.serie.rmse[nome] != null ? ` (RMSE ${numero.format(atual.serie.rmse[nome])})` : "";
+    return `${rotulos[nome]} ${numero.format(valor)}${raiz}`;
+  };
   const outros = Object.entries(atual.serie.erro)
     .filter(([nome]) => nome !== atual.serie.melhor)
-    .map(([nome, valor]) => `${rotulos[nome]} ${numero.format(valor)}`)
+    .map(([nome, valor]) => comRaiz(nome, valor))
     .join(", ");
   const fora = ["tft", "lstm"].filter((nome) => atual.serie[nome] && atual.serie.erro[nome] == null);
   const nomesFora = fora.map((nome) => rotulos[nome]).join(" e ");
@@ -529,7 +535,7 @@ function escreverErroSerie() {
       : "";
   analiseTexto.appendChild(paragrafo(
     "Menor erro",
-    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${numero.format(atual.serie.erro[atual.serie.melhor])} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é essa. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
+    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${comRaiz(atual.serie.melhor, atual.serie.erro[atual.serie.melhor]).replace(rotulos[atual.serie.melhor] + " ", "")} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é a de menor erro médio. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
   ));
 }
 
@@ -695,7 +701,7 @@ vistaEl.addEventListener("change", desenhar);
 inicioEl.addEventListener("change", desenhar);
 cenarioEl.addEventListener("input", desenhar);
 
-fetch("dados/ans.json?v=13")
+fetch("dados/ans.json?v=14")
   .then((resposta) => {
     if (!resposta.ok) throw new Error("tabela ausente");
     return resposta.json();

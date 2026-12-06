@@ -467,9 +467,13 @@ function escreverErroSerie() {
   const atual = avaliacaoDaAba();
   if (!atual || !atual.serie.erro || !atual.serie.melhor) return;
   const rotulos = { tft: "o TFT", lstm: "o LSTM", sarima: "o SARIMA", prophet: "o Prophet", ano_anterior: "o ano anterior" };
+  const comRaiz = (nome, valor) => {
+    const raiz = atual.serie.rmse && atual.serie.rmse[nome] != null ? ` (RMSE ${inteiro(atual.serie.rmse[nome])})` : "";
+    return `${rotulos[nome]} ${inteiro(valor)}${raiz}`;
+  };
   const outros = Object.entries(atual.serie.erro)
     .filter(([nome]) => nome !== atual.serie.melhor)
-    .map(([nome, valor]) => `${rotulos[nome]} ${inteiro(valor)}`)
+    .map(([nome, valor]) => comRaiz(nome, valor))
     .join(", ");
   const fora = ["tft", "lstm"].filter((nome) => atual.serie[nome] && atual.serie.erro[nome] == null);
   const nomesFora = juntar(fora.map((nome) => rotulos[nome]));
@@ -478,7 +482,7 @@ function escreverErroSerie() {
     : "";
   analiseTexto.appendChild(paragrafo(
     "Menor erro",
-    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${inteiro(atual.serie.erro[atual.serie.melhor])} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é essa. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
+    `De ${atual.avaliacao.de} a ${atual.avaliacao.ate}, previstos sem esses meses no treino, ${rotulos[atual.serie.melhor]} errou em média ${comRaiz(atual.serie.melhor, atual.serie.erro[atual.serie.melhor]).replace(rotulos[atual.serie.melhor] + " ", "")} ${atual.unidade}. Os outros: ${outros}. A linha forte do gráfico é a de menor erro médio. ${atual.ordem}, escolhido na soma nacional desta série.${aviso}`,
   ));
 }
 
@@ -685,7 +689,7 @@ function desenhar() {
   escreverAnalise();
 }
 
-fetch("dados/previsao.json")
+fetch("dados/previsao.json?v=9")
   .then((resposta) => {
     if (!resposta.ok) throw new Error("tabela ausente");
     return resposta.json();
@@ -696,14 +700,14 @@ fetch("dados/previsao.json")
     estadoEl.innerHTML = ordenados.map((uf) => `<option value="${uf.sigla}">${uf.nome}</option>`).join("");
     estadoEl.value = "SP";
     desenhar();
-    return fetch("dados/quebras.json?v=8");
+    return fetch("dados/quebras.json?v=9");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {
     quebrasDados = dados;
     atualizarGrupo();
     desenhar();
-    return fetch("dados/custos.json?v=8");
+    return fetch("dados/custos.json?v=9");
   })
   .then((resposta) => (resposta && resposta.ok ? resposta.json() : null))
   .then((dados) => {
